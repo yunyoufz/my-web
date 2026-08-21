@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "parent_id": null,
+    "name": "按材质分类",
+    "sort": 1,
+    "children": []
+  },
+  {
+    "id": 6,
+    "parent_id": null,
+    "name": "按应用场景分类",
+    "sort": 2,
+    "children": []
+  },
+  {
+    "id": 11,
+    "parent_id": null,
+    "name": "特色产品专区",
+    "sort": 3,
+    "children": []
+  }
+]

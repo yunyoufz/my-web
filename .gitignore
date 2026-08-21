@@ -1,0 +1,15 @@
+# 依赖
+node_modules
+
+# Nuxt 构建/生成产物
+.nuxt
+.output
+.data
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+node_modules
