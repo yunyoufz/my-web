@@ -1,9 +1,21 @@
 <script setup lang="ts">
 // 后台独立布局（侧边栏，不套用全站导航）
+// 登录态由全局路由中间件 app/middleware/admin-auth.global.ts 守卫
+const router = useRouter()
+const toast = useToast()
+
+async function logout() {
+  await $fetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
+  toast.add({ title: '已退出登录' })
+  router.replace('/admin/login')
+}
+
 const menu = [
   { to: '/admin', label: '仪表盘', exact: true },
   { to: '/admin/products', label: '产品管理' },
   { to: '/admin/categories', label: '分类管理' },
+  { to: '/admin/news', label: '新闻管理' },
+  { to: '/admin/assets', label: '资质与伙伴' },
   { to: '/admin/banners', label: '轮播管理' },
   { to: '/admin/company', label: '企业信息' },
   { to: '/admin/build', label: '构建发布' }
@@ -12,7 +24,7 @@ const menu = [
 
 <template>
   <div class="min-h-screen flex bg-ink-900">
-    <aside class="w-56 shrink-0 border-r border-white/10 bg-ink-800/60 p-4">
+    <aside class="w-56 shrink-0 border-r border-white/10 bg-ink-800/60 p-4 flex flex-col">
       <div class="flex items-center gap-2 mb-8 px-2">
         <img src="/uploads/logo.png" class="h-8 w-8 rounded-lg" alt="" />
         <span class="font-bold">运优 · 后台</span>
@@ -29,12 +41,18 @@ const menu = [
           {{ m.label }}
         </NuxtLink>
       </nav>
-      <NuxtLink to="/" class="block mt-8 px-3 py-2 text-xs text-muted/60 hover:text-primary-cyan">
-        ← 返回官网
-      </NuxtLink>
+      <div class="mt-8 space-y-1">
+        <NuxtLink to="/" class="block px-3 py-2 text-xs text-muted/60 hover:text-primary-cyan">
+          ← 返回官网
+        </NuxtLink>
+        <button class="block w-full text-left px-3 py-2 text-xs text-muted/60 hover:text-red-400 transition" @click="logout">
+          退出登录
+        </button>
+      </div>
     </aside>
     <main class="flex-1 p-8 overflow-auto">
       <slot />
     </main>
   </div>
 </template>
+

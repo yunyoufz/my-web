@@ -1,6 +1,5 @@
 import { getDb } from '../db/sqlite'
-import { writeProductMarkdown } from '../utils/content'
-import { buildProductMarkdown } from '../utils/md'
+import { buildProductMarkdown, htmlToMarkdown } from '../utils/md'
 
 // 仅 dev 初始化种子数据：分类 / 轮播 / 企业信息 / 示例产品
 // 幂等：表已非空则跳过
@@ -125,14 +124,72 @@ function seedBanners(db: any) {
 function seedCompany(db: any) {
   const count = (db.prepare('SELECT COUNT(*) AS c FROM company_info').get() as any).c
   if (count > 0) return
-  db.prepare(`INSERT INTO company_info (name, intro, contact, address, logo) VALUES (?, ?, ?, ?, ?)`).run(
+  db.prepare(`INSERT INTO company_info (name, intro, contact, address, logo, stats, milestones) VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
     '绍兴柯桥运优纺织有限公司',
     '绍兴柯桥运优纺织有限公司成立于2013年7月，注册于浙江省绍兴市柯桥区，是一家专注纺织品贸易与进出口业务的有限责任公司。依托全球最大的纺织品集散中心——中国轻纺城，深耕纺织产业链，主营针纺织品、轻纺原料、家纺产品、服装辅料等品类，提供面料找样、代购、验布、跟单等全流程服务。',
-    '电话：0575-XXXXXXX\n邮箱：sales@yunyou-textile.com\nQQ：123456',
-    '浙江省绍兴市柯桥区中国轻纺城',
-    '/uploads/logo.png'
+    '电话：13735375088\n邮箱：61478241@qq.com\n微信：扫码联系（见联系我们页）',
+    '浙江省绍兴市柯桥区华舍街道时代广场H座1801-2室',
+    '/uploads/logo.png',
+    JSON.stringify([
+      { value: '2013', label: '成立年份' },
+      { value: '2000亿+', label: '生态年交易额' },
+      { value: '8大', label: '面料系列' },
+      { value: '全球', label: '贸易网络' }
+    ]),
+    DEFAULT_MILESTONES
   )
   console.log('[seed] company_info inserted')
+}
+
+// 首页统计数字默认值（存量库迁移用）
+export const DEFAULT_STATS = JSON.stringify([
+  { value: '2013', label: '成立年份' },
+  { value: '2000亿+', label: '生态年交易额' },
+  { value: '8大', label: '面料系列' },
+  { value: '全球', label: '贸易网络' }
+])
+
+// 企业发展历程默认值（存量库 / 迁移用，后台可编辑）
+export const DEFAULT_MILESTONES = JSON.stringify([
+  { year: '2013', text: '公司成立于绍兴柯桥，专注纺织品贸易与进出口。' },
+  { year: '2016', text: '构建广州中大、盛泽采购网络，完善供应链体系。' },
+  { year: '2020', text: '形成面料、辅料、成品三大品类一站式服务能力。' },
+  { year: '至今', text: '持续整合轻纺城生态资源，深化产需对接。' }
+])
+
+const NEWS_SEEDS: { title: string; summary: string; content: string; created_at: string }[] = [
+  {
+    title: '公司全新官网正式上线',
+    summary: '双语官网正式发布，支持中英文浏览，产品中心、新闻资讯、在线询盘全面升级，欢迎体验。',
+    content: '<p>绍兴柯桥运优纺织有限公司全新官网正式上线。本次改版升级了产品中心浏览体验，新增中英双语支持与新闻资讯栏目，并提供腾讯文档在线询盘与微信扫码两种需求提交方式。</p><p>欢迎新老客户浏览体验，如有任何建议欢迎通过联系我们页面反馈。</p>',
+    created_at: '2026-08-18 10:00:00'
+  },
+  {
+    title: '2026春夏面料新品系列发布',
+    summary: '新增可持续环保系列与功能性特种面料，涵盖再生聚酯纤维、植物染色等环保工艺，欢迎来样咨询。',
+    content: '<p>公司2026春夏面料新品系列正式发布，重点推出可持续环保系列与功能性特种面料两大品类。</p><p>环保系列采用再生聚酯纤维与植物染色工艺，功能性系列涵盖防火阻燃、抗菌防臭、温度调节等特种面料，满足多元化采购需求。</p>',
+    created_at: '2026-08-05 10:00:00'
+  },
+  {
+    title: '亮相中国轻纺城秋季面料博览会',
+    summary: '公司将携女装流行面料、职业装专用面料等八大系列参展，欢迎新老客户莅临洽谈。',
+    content: '<p>公司确认参展中国轻纺城秋季面料博览会，展位将集中展示女装流行面料、职业装专用面料、窗帘系列、沙发布艺等八大系列产品。</p><p>展会期间提供现场找样与一对一采购对接服务，欢迎新老客户莅临洽谈。</p>',
+    created_at: '2026-07-20 10:00:00'
+  }
+]
+
+function seedNews(db: any) {
+  const count = (db.prepare('SELECT COUNT(*) AS c FROM news').get() as any).c
+  if (count > 0) return
+  const insert = db.prepare(
+    `INSERT INTO news (title, slug, cover, summary, content_md, status, sort, created_at)
+     VALUES (?, ?, '', ?, ?, 1, 0, ?)`
+  )
+  NEWS_SEEDS.forEach((n) => {
+    const slug = `news-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    insert.run(n.title, slug, n.summary, htmlToMarkdown(n.content), n.created_at)
+  })
+  console.log('[seed] news inserted')
 }
 
 function seedProducts(db: any) {
@@ -170,7 +227,6 @@ function seedProducts(db: any) {
           `<p>${item.description}</p><p>规格：幅宽/克重详见详情，支持来样定制</p><p>价格区间：面议</p>`
         )
         insert.run(cat.id, item.title, slug, '幅宽/克重详见详情，支持来样定制', '面议', images, md, i + 1)
-        writeProductMarkdown(slug, md)
       })
     })
   })
@@ -183,6 +239,7 @@ export async function runSeed() {
   seedBanners(db)
   seedCompany(db)
   seedProducts(db)
+  seedNews(db)
   console.log('[seed] done')
 }
 

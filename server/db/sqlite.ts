@@ -62,7 +62,54 @@ function initSchema() {
     address TEXT DEFAULT '',
     logo TEXT DEFAULT ''
   );
+  CREATE TABLE IF NOT EXISTS news (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    cover TEXT DEFAULT '',
+    summary TEXT DEFAULT '',
+    content_md TEXT DEFAULT '',
+    status INTEGER DEFAULT 1,
+    sort INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  );
+  CREATE TABLE IF NOT EXISTS site_assets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL,
+    name TEXT DEFAULT '',
+    image TEXT DEFAULT '',
+    link TEXT DEFAULT '',
+    sort INTEGER DEFAULT 0,
+    status INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  );
   `)
+  // 迁移：老库补 stats 列（已存在则忽略报错）
+  try {
+    _db.run(`ALTER TABLE company_info ADD COLUMN stats TEXT DEFAULT '[]'`)
+  } catch {}
+  // 迁移：老库补 ICP 备案号列
+  try {
+    _db.run(`ALTER TABLE company_info ADD COLUMN icp TEXT DEFAULT ''`)
+  } catch {}
+  // 迁移：老库补「发展历程」列（JSON [{year,text}]，后台可编辑，前端不再写死）
+  try {
+    _db.run(`ALTER TABLE company_info ADD COLUMN milestones TEXT DEFAULT '[]'`)
+  } catch {}
+  // 存量库兜底：已有 company_info 行但 milestones 为空时补默认值（seed 不会再跑）
+  try {
+    const _defaultMilestones = JSON.stringify([
+      { year: '2013', text: '公司成立于绍兴柯桥，专注纺织品贸易与进出口。' },
+      { year: '2016', text: '构建广州中大、盛泽采购网络，完善供应链体系。' },
+      { year: '2020', text: '形成面料、辅料、成品三大品类一站式服务能力。' },
+      { year: '至今', text: '持续整合轻纺城生态资源，深化产需对接。' }
+    ])
+    _db.run(`UPDATE company_info SET milestones = '${_defaultMilestones}' WHERE milestones IS NULL OR milestones = '' OR milestones = '[]'`)
+  } catch {}
+  // 迁移：产品加首页展示标识列
+  try {
+    _db.run(`ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`)
+  } catch {}
   persist()
 }
 
@@ -104,6 +151,19 @@ function makeWrapper() {
     lastInsertId(): number {
       const r = _db.exec('SELECT last_insert_rowid() AS id')
       return r[0]?.values[0]?.[0] ?? 0
+    },
+    // 事务封装：批量写操作只落盘一次（sql.js 每次 persist 都是全量 export，逐条写代价高）
+    transaction<T>(fn: () => T): T {
+      _db.run('BEGIN')
+      try {
+        const result = fn()
+        _db.run('COMMIT')
+        persist()
+        return result
+      } catch (err) {
+        try { _db.run('ROLLBACK') } catch {}
+        throw err
+      }
     }
   }
 }

@@ -21,7 +21,7 @@ async function runBuild() {
 <template>
   <div>
     <h1 class="text-2xl font-bold mb-8">构建发布</h1>
-    <div class="glass p-6 max-w-2xl">
+    <div class="glass p-6 max-w-4xl mx-auto">
       <p class="text-muted mb-4">
         点击构建将触发 <code class="text-primary-cyan">npm run generate</code>，把当前内容生成为纯静态文件至 <code class="text-primary-cyan">dist/</code>。
         构建完成后，由运维将 <code class="text-primary-cyan">dist/</code> 拷贝到静态服务器即可。

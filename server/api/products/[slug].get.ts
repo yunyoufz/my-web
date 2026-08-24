@@ -19,7 +19,7 @@ export default defineEventHandler(async (e) => {
   if (!row) throw createError({ statusCode: 404, statusMessage: 'product not found' })
 
   const { content, data } = matter(row.content_md || '')
-  const body = marked.parse(content || '')
+  const body = cleanRichText(await marked.parse(content || ''))
 
   return {
     id: row.id,

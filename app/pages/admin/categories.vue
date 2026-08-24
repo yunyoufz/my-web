@@ -2,7 +2,9 @@
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
-const { data: categories, refresh } = await useAsyncData('admin-cats', () => $fetch('/api/admin/categories'))
+// SSR 阶段透传登录 Cookie
+const apiHeaders = import.meta.server ? useRequestHeaders(['cookie']) : undefined
+const { data: categories, refresh } = await useAsyncData('admin-cats', () => $fetch('/api/admin/categories', { headers: apiHeaders }))
 
 // 查询条件
 const nameFilter = ref('')
@@ -22,6 +24,10 @@ const filtered = computed(() => {
     return okName && okCat
   })
 })
+
+// 列表分页（基于筛选结果）
+const { page, total, totalPages, paged, pageSize } = useAdminPaged(filtered)
+watch(filtered, () => { page.value = 1 })
 
 function resetFilter() {
   nameFilter.value = ''
@@ -124,13 +130,13 @@ async function remove(cat: any) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in filtered" :key="c.id" class="border-t border-white/5">
+          <tr v-for="c in paged" :key="c.id" class="border-t border-white/5">
             <td class="p-3 text-muted">{{ c.id }}</td>
             <td class="p-3">{{ c.name }}</td>
             <td class="p-3 text-muted">{{ c.sort }}</td>
             <td class="p-3 text-right space-x-2">
               <UButton color="primary" variant="link" size="sm" @click="openEdit(c)">编辑</UButton>
-              <UButton color="error" variant="link" size="sm" @click="remove(c)">删除</UButton>
+              <ConfirmDelete :message="`确定删除「${c.name}」吗？分类下的产品将变为未分类。`" @confirm="remove(c)" />
             </td>
           </tr>
           <tr v-if="!filtered.length">
@@ -138,6 +144,12 @@ async function remove(cat: any) {
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- 分页 -->
+    <div class="mt-4 flex items-center justify-between">
+      <span class="text-xs text-muted">共 {{ total }} 个分类</span>
+      <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" />
     </div>
 
     <!-- 新增 / 编辑 弹框 -->

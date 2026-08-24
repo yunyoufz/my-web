@@ -1,8 +1,7 @@
 import { getDb } from '~~/server/db/sqlite'
-import { writeProductMarkdown, deleteProductMarkdown } from '~~/server/utils/content'
 import { buildProductMarkdown } from '~~/server/utils/md'
 
-// PUT /api/admin/products —— 编辑产品（按 slug 或 id）
+// PUT /api/admin/products —— 编辑产品（按 slug 或 id）；支持部分字段更新（featured 单独切换）
 export default defineEventHandler(async (event) => {
   const db = await getDb()
   const body = await readBody(event)
@@ -28,19 +27,19 @@ export default defineEventHandler(async (event) => {
     body.content ?? ''
   )
   db.prepare(
-    `UPDATE products SET category_id=?, name=?, spec=?, price_range=?, images=?, content_md=?, status=?, sort=?
+    `UPDATE products SET category_id=?, name=?, spec=?, price_range=?, images=?, content_md=?, status=?, sort=?, featured=?
      WHERE id=?`
   ).run(
     body.category_id ?? existing.category_id,
-    body.name,
+    body.name ?? existing.name,
     body.spec ?? '',
     body.price_range ?? '',
     images,
     md,
     body.status ?? existing.status,
     body.sort ?? existing.sort,
+    body.featured !== undefined ? (body.featured ? 1 : 0) : Number(existing.featured ?? 0),
     body.id
   )
-  writeProductMarkdown(slug, md)
   return { ok: true, slug }
 })

@@ -2,7 +2,8 @@
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
-const { data: banners, refresh } = await useAsyncData('admin-banners', () => $fetch('/api/admin/banners'))
+const apiHeaders = import.meta.server ? useRequestHeaders(['cookie']) : undefined
+const { data: banners, refresh } = await useAsyncData('admin-banners', () => $fetch('/api/admin/banners', { headers: apiHeaders }))
 const form = reactive({ id: null as number | null, image: '', title: '', link: '', sort: 0, status: 1 })
 const showForm = ref(false)
 const saving = ref(false)
@@ -53,13 +54,13 @@ async function remove(id: number) {
           <p class="font-medium">{{ b.title }}</p>
           <div class="flex justify-between mt-2 text-sm">
             <UButton color="primary" variant="link" size="sm" @click="openEdit(b)">编辑</UButton>
-            <UButton color="error" variant="link" size="sm" @click="remove(b.id)">删除</UButton>
+            <ConfirmDelete message="确定删除该轮播图吗？" @confirm="remove(b.id)" />
           </div>
         </div>
       </div>
     </div>
 
-    <div v-else class="glass p-6 max-w-lg space-y-3">
+    <div v-else class="glass p-6 max-w-3xl space-y-3 mx-auto">
       <label class="block">
         <span class="text-muted text-sm">图片路径（/uploads/...）</span>
         <UInput v-model="form.image" class="mt-1 w-full" />

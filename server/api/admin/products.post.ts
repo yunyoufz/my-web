@@ -1,5 +1,4 @@
 import { getDb } from '~~/server/db/sqlite'
-import { writeProductMarkdown } from '~~/server/utils/content'
 import { buildProductMarkdown } from '~~/server/utils/md'
 
 // POST /api/admin/products —— 新增产品
@@ -26,8 +25,8 @@ export default defineEventHandler(async (event) => {
   )
   const info = db
     .prepare(
-      `INSERT INTO products (category_id, name, slug, spec, price_range, images, content_md, status, sort)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO products (category_id, name, slug, spec, price_range, images, content_md, status, sort, featured)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       body.category_id ?? null,
@@ -38,8 +37,8 @@ export default defineEventHandler(async (event) => {
       images,
       md,
       body.status ?? 1,
-      body.sort ?? 0
+      body.sort ?? 0,
+      body.featured ? 1 : 0
     )
-  writeProductMarkdown(slug, md)
   return { id: info.lastInsertRowid, slug }
 })

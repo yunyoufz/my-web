@@ -1,63 +1,109 @@
 <script setup lang="ts">
-const links = [
-  { to: '/', label: '首页' },
-  { to: '/products', label: '产品中心' },
-  { to: '/about', label: '关于我们' }
-]
+// 全站导航：active 高亮 + 中英语言切换 + 移动端遮罩/锁滚动
+const { t, localePath, langSwitchPath } = useSiteI18n()
+const route = useRoute()
 const isDev = import.meta.dev
 const scrolled = ref(false)
 const menuOpen = ref(false)
+
+const links = computed(() => [
+  { to: localePath('/'), label: t.value.nav.home, exact: true },
+  { to: localePath('/products'), label: t.value.nav.products },
+  { to: localePath('/news'), label: t.value.nav.news },
+  { to: localePath('/about'), label: t.value.nav.about },
+  { to: localePath('/contact'), label: t.value.nav.contact }
+])
+
+function isActive(to: string, exact?: boolean) {
+  const p = route.path
+  return exact ? p === to : p === to || p.startsWith(`${to}/`)
+}
 
 function onScroll() {
   scrolled.value = window.scrollY > 20
 }
 onMounted(() => window.addEventListener('scroll', onScroll))
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+
+// 移动端菜单打开时锁定背景滚动
+watch(menuOpen, (v) => {
+  if (import.meta.client) document.body.style.overflow = v ? 'hidden' : ''
+})
+onBeforeUnmount(() => {
+  if (import.meta.client) document.body.style.overflow = ''
+})
 </script>
 
 <template>
   <header
     class="fixed top-0 inset-x-0 z-50 transition-all duration-300"
-    :class="scrolled ? 'glass border-b border-white/10' : 'bg-transparent'"
+    :class="scrolled || menuOpen ? 'glass border-b border-white/10' : 'bg-transparent'"
   >
     <nav class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-      <NuxtLink to="/" class="flex items-center gap-2 group" @click="menuOpen = false">
+      <NuxtLink :to="localePath('/')" class="flex items-center gap-2 group" @click="menuOpen = false">
         <img src="/uploads/logo.png" alt="logo" class="h-9 w-9 rounded-lg object-cover" />
         <span class="font-bold text-lg tracking-tight group-hover:text-primary-cyan transition-colors">
-          运优纺织
+          {{ t.brand }}
         </span>
       </NuxtLink>
 
       <!-- 桌面端导航 -->
-      <div class="hidden md:flex items-center gap-8 text-sm">
+      <div class="hidden md:flex items-center gap-7 text-sm">
         <NuxtLink
           v-for="l in links"
           :key="l.to"
           :to="l.to"
-          class="text-muted hover:text-white transition-colors relative after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-primary-cyan after:transition-all hover:after:w-full"
+          class="relative after:absolute after:-bottom-1 after:left-0 after:h-px after:bg-primary-cyan after:transition-all transition-colors"
+          :class="isActive(l.to, l.exact) ? 'text-white after:w-full' : 'text-muted hover:text-white after:w-0 hover:after:w-full'"
         >
           {{ l.label }}
         </NuxtLink>
+
+        <!-- 语言切换 -->
+        <NuxtLink
+          :to="langSwitchPath"
+          class="text-xs px-2.5 py-1 rounded-md border border-white/15 text-muted hover:text-white hover:border-primary-cyan/50 transition"
+          :aria-label="t.langSwitch"
+        >
+          {{ t.langSwitch }}
+        </NuxtLink>
+
         <NuxtLink
           v-if="isDev"
           to="/admin"
           class="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-muted hover:text-white hover:border-primary-cyan/50 transition"
         >
-          后台管理
+          {{ t.nav.admin }}
         </NuxtLink>
       </div>
 
-      <!-- 移动端汉堡按钮 -->
-      <button
-        class="md:hidden flex flex-col justify-center items-center w-10 h-10 gap-1.5"
-        aria-label="菜单"
-        @click="menuOpen = !menuOpen"
-      >
-        <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? 'rotate-45 translate-y-2' : ''" />
-        <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? 'opacity-0' : ''" />
-        <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? '-rotate-45 -translate-y-2' : ''" />
-      </button>
+      <!-- 移动端：语言切换 + 汉堡按钮 -->
+      <div class="md:hidden flex items-center gap-3">
+        <NuxtLink
+          :to="langSwitchPath"
+          class="text-xs px-2.5 py-1 rounded-md border border-white/15 text-muted"
+          @click="menuOpen = false"
+        >
+          {{ t.langSwitch }}
+        </NuxtLink>
+        <button
+          class="flex flex-col justify-center items-center w-10 h-10 gap-1.5"
+          aria-label="menu"
+          @click="menuOpen = !menuOpen"
+        >
+          <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? 'rotate-45 translate-y-2' : ''" />
+          <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? 'opacity-0' : ''" />
+          <span class="w-6 h-0.5 bg-white transition-all" :class="menuOpen ? '-rotate-45 -translate-y-2' : ''" />
+        </button>
+      </div>
     </nav>
+
+    <!-- 移动端遮罩（点击关闭 + 挡住背景交互） -->
+    <div
+      v-if="menuOpen"
+      class="md:hidden fixed inset-0 top-16 bg-ink-900/70 backdrop-blur-sm z-[-1]"
+      @click="menuOpen = false"
+    />
 
     <!-- 移动端下拉菜单 -->
     <Transition
@@ -66,12 +112,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       enter-from-class="opacity-0 -translate-y-2"
       leave-to-class="opacity-0 -translate-y-2"
     >
-      <div v-if="menuOpen" class="md:hidden glass border-t border-white/10 px-6 py-4 space-y-1">
+      <div v-if="menuOpen" class="md:hidden glass border-t border-white/10 px-6 py-4 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto">
         <NuxtLink
           v-for="l in links"
           :key="l.to"
           :to="l.to"
-          class="block py-3 text-muted hover:text-white"
+          class="block py-3 transition-colors"
+          :class="isActive(l.to, l.exact) ? 'text-primary-cyan' : 'text-muted hover:text-white'"
           @click="menuOpen = false"
         >
           {{ l.label }}
@@ -82,7 +129,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           class="block py-3 text-primary-cyan"
           @click="menuOpen = false"
         >
-          后台管理
+          {{ t.nav.admin }}
         </NuxtLink>
       </div>
     </Transition>

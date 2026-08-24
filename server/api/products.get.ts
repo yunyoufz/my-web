@@ -32,6 +32,9 @@ export default defineEventHandler(async (e) => {
     categoryId: Number(r.category_id),
     spec: r.spec,
     priceRange: r.price_range,
-    images: JSON.parse(r.images || '[]')
+    images: JSON.parse(r.images || '[]'),
+    status: Number(r.status ?? 1),
+    featured: Number(r.featured ?? 0),
+    sort: Number(r.sort ?? 0)
   }))
 })
