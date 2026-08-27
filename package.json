@@ -7,13 +7,14 @@
     "build": "nuxt build",
     "generate": "nuxt generate --dotenv .env.production",
     "preview": "nuxt preview",
-    "build:server": "NITRO_PRESET=node-server nuxt build --dotenv .env.production",
+    "build:server": "cross-env NITRO_PRESET=node-server nuxt build --dotenv .env.production",
     "start:server": "node --env-file=.env.production .output/server/index.mjs"
   },
   "devDependencies": {
     "@nuxt/ui": "^4.10.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/sanitize-html": "^2.16.1",
+    "cross-env": "^10.1.0",
     "nuxt": "^4.5.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.12"
