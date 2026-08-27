@@ -3,12 +3,13 @@
 import type { NewsDetail } from '~/types'
 
 const props = defineProps<{ slug: string }>()
-const { t, locale, localePath } = useSiteI18n()
+const { t, localePath } = useSiteI18n()
 const route = useRoute()
 
 const { data: news } = await useAsyncData(`news-${props.slug}`, () =>
   $fetch<NewsDetail>(`/api/news/${props.slug}`)
 )
+const { data: company } = await useCompany()
 
 if (!news.value) {
   throw createError({ statusCode: 404, statusMessage: 'news not found' })
@@ -28,7 +29,7 @@ const siteUrl = (config.public.siteUrl as string) || ''
 
 usePageSeo({
   title: n.title,
-  description: n.summary || (locale.value === 'en' ? 'News from Yunyou Textile.' : '运优纺织新闻资讯。'),
+  description: n.summary || (company.value?.seoNewsDetail as string) || '',
   canonicalPath: route.path,
   ogImage: n.cover || undefined,
   jsonLd: [
@@ -38,7 +39,7 @@ usePageSeo({
       headline: n.title,
       datePublished: n.createdAt,
       image: n.cover ? siteUrl + n.cover : undefined,
-      author: { '@type': 'Organization', name: 'Yunyou Textile' }
+      author: { '@type': 'Organization', name: (company.value?.nameEn as string) || company.value?.name || '' }
     },
     {
       '@context': 'https://schema.org',
@@ -72,7 +73,11 @@ usePageSeo({
           decoding="async"
         />
 
-        <div class="glass p-8 prose prose-invert max-w-none" v-html="news?.body"></div>
+        <div class="glass p-8 max-w-none">
+          <div class="w-e-text-container">
+            <div data-slate-editor v-html="news?.body"></div>
+          </div>
+        </div>
       </article>
 
       <div class="mt-10 text-center">

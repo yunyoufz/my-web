@@ -4,23 +4,21 @@
 export type Locale = 'zh' | 'en'
 
 export interface Dict {
-  brand: string
   langSwitch: string
   nav: { home: string; products: string; news: string; about: string; contact: string; admin: string }
   common: { viewAll: string; learnMore: string; browseProducts: string; contactUs: string; all: string; backHome: string; viewDetail: string }
-  hero: { eyebrow: string; subtitle: string; defaultTitle: string }
   home: {
     aboutEyebrow: string; aboutTitle: string
     productsEyebrow: string; productsTitle: string
     newsEyebrow: string; newsTitle: string
     advantagesTitle: string
     partnersEyebrow: string; partnersTitle: string
-    advantages: { icon: string; title: string; desc: string }[]
   }
   products: {
     eyebrow: string; title: string; allProducts: string
     emptyTitle: string; emptyDesc: string; emptyCta: string
     related: string; spec: string; priceRange: string
+    searchPlaceholder: string
     totalCount: (n: number) => string
   }
   news: { eyebrow: string; title: string; empty: string; backToList: string }
@@ -42,15 +40,9 @@ export interface Dict {
 }
 
 export const zh: Dict = {
-  brand: '运优纺织',
   langSwitch: 'EN',
   nav: { home: '首页', products: '产品中心', news: '新闻资讯', about: '关于我们', contact: '联系我们', admin: '后台管理' },
   common: { viewAll: '查看全部', learnMore: '了解更多', browseProducts: '浏览产品', contactUs: '联系我们', all: '全部', backHome: '返回首页', viewDetail: '查看详情' },
-  hero: {
-    eyebrow: 'YUNYOU TEXTILE · 柯桥轻纺城',
-    subtitle: '面料 · 辅料 · 成品一站式供应，依托中国轻纺城产业集群，提供找样、代购、验布、跟单全流程服务。',
-    defaultTitle: '全球纺织供应链服务商'
-  },
   home: {
     aboutEyebrow: 'ABOUT US',
     aboutTitle: '立足轻纺城，服务全球纺织',
@@ -60,13 +52,7 @@ export const zh: Dict = {
     newsTitle: '最新动态',
     advantagesTitle: '核心优势',
     partnersEyebrow: 'PARTNERS',
-    partnersTitle: '合作伙伴',
-    advantages: [
-      { icon: '🌐', title: '产业集群优势', desc: '依托中国轻纺城，年交易额超2000亿，货源充足、品类齐全。' },
-      { icon: '🔍', title: '全流程服务', desc: '面料找样、代购、验布、跟单一站式，精准匹配需求。' },
-      { icon: '🤝', title: '诚信共赢', desc: '订单担保交易，进出口资质，安全可靠。' },
-      { icon: '🚚', title: '高效供应链', desc: '广州中大、盛泽等地采购网络，快速响应交付。' }
-    ]
+    partnersTitle: '合作伙伴'
   },
   products: {
     eyebrow: 'PRODUCTS',
@@ -116,15 +102,9 @@ export const zh: Dict = {
 }
 
 export const en: Dict = {
-  brand: 'Yunyou Textile',
   langSwitch: '中文',
   nav: { home: 'Home', products: 'Products', news: 'News', about: 'About Us', contact: 'Contact', admin: 'Admin' },
   common: { viewAll: 'View All', learnMore: 'Learn More', browseProducts: 'Browse Products', contactUs: 'Contact Us', all: 'All', backHome: 'Back to Home', viewDetail: 'View Details' },
-  hero: {
-    eyebrow: 'YUNYOU TEXTILE · Keqiao Textile City',
-    subtitle: 'One-stop supply of fabrics, accessories and finished textiles, powered by the China Textile City cluster — sampling, sourcing, inspection and follow-up.',
-    defaultTitle: 'Global Textile Supply Chain Partner'
-  },
   home: {
     aboutEyebrow: 'ABOUT US',
     aboutTitle: 'Rooted in Textile City, Serving the World',
@@ -134,13 +114,7 @@ export const en: Dict = {
     newsTitle: 'Latest News',
     advantagesTitle: 'Core Strengths',
     partnersEyebrow: 'PARTNERS',
-    partnersTitle: 'Trusted Partners',
-    advantages: [
-      { icon: '🌐', title: 'Industrial Cluster', desc: 'Based in China Textile City with 200B+ RMB annual trading volume — abundant supply across all categories.' },
-      { icon: '🔍', title: 'Full-Process Service', desc: 'Sampling, sourcing, fabric inspection and order follow-up — one-stop service precisely matched to your needs.' },
-      { icon: '🤝', title: 'Integrity & Win-Win', desc: 'Secured transactions and import/export qualifications — safe and reliable.' },
-      { icon: '🚚', title: 'Efficient Supply Chain', desc: 'Sourcing networks in Guangzhou Zhongda, Shengze and beyond for fast response and delivery.' }
-    ]
+    partnersTitle: 'Trusted Partners'
   },
   products: {
     eyebrow: 'PRODUCTS',

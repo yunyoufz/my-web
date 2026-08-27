@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { h } from 'vue'
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
@@ -8,21 +9,11 @@ const { data: categories, refresh } = await useAsyncData('admin-cats', () => $fe
 
 // 查询条件
 const nameFilter = ref('')
-const catFilter = ref<number | null>(null)
-
-// 分类筛选下拉（从数据库读取全部分类）
-const catOptions = computed(() => [
-  { label: '全部分类', value: null },
-  ...(categories.value as any[] || []).map((c: any) => ({ label: c.name, value: c.id }))
-])
 
 const filtered = computed(() => {
   const list = (categories.value as any[] || [])
-  return list.filter((c) => {
-    const okName = !nameFilter.value.trim() || c.name.includes(nameFilter.value.trim())
-    const okCat = catFilter.value === null || c.id === catFilter.value
-    return okName && okCat
-  })
+  const kw = nameFilter.value.trim()
+  return list.filter((c) => !kw || c.name.includes(kw))
 })
 
 // 列表分页（基于筛选结果）
@@ -31,8 +22,20 @@ watch(filtered, () => { page.value = 1 })
 
 function resetFilter() {
   nameFilter.value = ''
-  catFilter.value = null
 }
+
+// 分类列表列定义（UTable），自定义单元格用 cell 渲染函数
+const categoryColumns = [
+  { accessorKey: 'id', header: 'ID', meta: { class: { th: 'w-20' } } },
+  { accessorKey: 'name', header: '分类名称' },
+  { accessorKey: 'sort', header: '排序', meta: { class: { th: 'w-28' } } },
+  { id: 'actions', header: '操作', meta: { class: { th: 'text-right w-40', td: 'text-right' } }, cell: ({ row }) => {
+    return h('div', { class: 'flex justify-end gap-2' }, [
+      h(UButton, { color: 'primary', variant: 'link', size: 'sm', onClick: () => openEdit(row.original) }, () => '编辑'),
+      h(ConfirmDelete, { message: `确定删除「${row.original.name}」吗？分类下的产品将变为未分类。`, onConfirm: () => remove(row.original) })
+    ])
+  } }
+]
 
 // 新增 / 编辑 弹框
 const modalOpen = ref(false)
@@ -100,71 +103,56 @@ async function remove(cat: any) {
 
 <template>
   <div>
-    <div class="flex items-center justify-between mb-8">
-      <h1 class="text-2xl font-bold">分类管理</h1>
-      <UButton color="primary" @click="openCreate">+ 新增分类</UButton>
-    </div>
+    <!-- 标题区：Nuxt UI UPageHeader，粘性贴顶 + 横向撑满内容区 -->
+    <UPageHeader
+      title="分类管理"
+      :ui="{ root: 'sticky top-0 py-4 z-30 bg-default/95 backdrop-blur border-b border-default', container: 'py-0 px-8' }"
+    >
+      <template #links>
+        <UButton color="primary" @click="openCreate">+ 新增分类</UButton>
+      </template>
+    </UPageHeader>
 
-    <!-- 查询区 -->
-    <div class="glass p-4 mb-6 flex flex-wrap items-end gap-3">
-      <label class="block">
-        <span class="text-muted text-xs">分类名称</span>
-        <UInput v-model="nameFilter" placeholder="按名称搜索" class="mt-1 w-56" />
-      </label>
-      <label class="block">
-        <span class="text-muted text-xs">分类筛选</span>
-        <USelect v-model="catFilter" :items="catOptions" class="mt-1 w-56" />
-      </label>
-      <UButton color="neutral" variant="outline" @click="resetFilter">重置</UButton>
-    </div>
+    <UContainer class="py-6 space-y-6">
+      <!-- 查询区 -->
+      <div class="glass p-4 flex flex-wrap items-end gap-x-4 gap-y-4">
+        <UFormField label="分类名称" orientation="horizontal" :ui="{ root: 'flex items-center gap-2', label: 'text-muted text-xs whitespace-nowrap', wrapper: 'shrink-0', container: 'w-auto' }">
+          <UInput v-model="nameFilter" placeholder="按名称搜索" class="w-44" />
+        </UFormField>
+        <UButton color="neutral" variant="outline" @click="resetFilter" class="self-end">重置</UButton>
+      </div>
 
-    <!-- 列表 -->
-    <div class="glass overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-white/5 text-muted">
-          <tr>
-            <th class="text-left p-3 w-20">ID</th>
-            <th class="text-left p-3">分类名称</th>
-            <th class="text-left p-3 w-28">排序</th>
-            <th class="text-right p-3 w-40">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="c in paged" :key="c.id" class="border-t border-white/5">
-            <td class="p-3 text-muted">{{ c.id }}</td>
-            <td class="p-3">{{ c.name }}</td>
-            <td class="p-3 text-muted">{{ c.sort }}</td>
-            <td class="p-3 text-right space-x-2">
-              <UButton color="primary" variant="link" size="sm" @click="openEdit(c)">编辑</UButton>
-              <ConfirmDelete :message="`确定删除「${c.name}」吗？分类下的产品将变为未分类。`" @confirm="remove(c)" />
-            </td>
-          </tr>
-          <tr v-if="!filtered.length">
-            <td colspan="4" class="p-8 text-center text-muted">暂无分类</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <!-- 列表 -->
+      <UCard>
+        <UTable
+          :columns="categoryColumns"
+          :data="paged"
+          :ui="{ th: 'p-3', td: 'p-3 whitespace-normal' }"
+        >
+          <template #empty>
+            <div class="py-8 text-center text-muted">暂无分类</div>
+          </template>
+        </UTable>
 
-    <!-- 分页 -->
-    <div class="mt-4 flex items-center justify-between">
-      <span class="text-xs text-muted">共 {{ total }} 个分类</span>
-      <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" />
-    </div>
+        <!-- 分页 -->
+        <div class="p-4 flex items-center justify-between border-t border-white/5">
+          <span class="text-xs text-muted">共 {{ total }} 个分类</span>
+          <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" />
+        </div>
+      </UCard>
+    </UContainer>
 
     <!-- 新增 / 编辑 弹框 -->
     <UModal v-model:open="modalOpen">
       <template #content>
         <div class="p-6 space-y-4">
           <h3 class="text-lg font-bold">{{ editingId ? '编辑分类' : '新增分类' }}</h3>
-          <label class="block">
-            <span class="text-muted text-sm">分类名称</span>
-            <UInput v-model="form.name" placeholder="请输入分类名称" class="mt-1 w-full" />
-          </label>
-          <label class="block">
-            <span class="text-muted text-sm">排序（数字越小越靠前）</span>
-            <UInputNumber v-model="form.sort" :min="0" class="mt-1 w-full" />
-          </label>
+          <UFormField label="分类名称" :ui="{ label: 'text-muted text-sm' }">
+            <UInput v-model="form.name" placeholder="请输入分类名称" class="w-full" />
+          </UFormField>
+          <UFormField label="排序（数字越小越靠前）" :ui="{ label: 'text-muted text-sm' }">
+            <UInputNumber v-model="form.sort" :min="0" class="w-full" />
+          </UFormField>
           <div class="flex gap-3 pt-2">
             <UButton color="primary" :loading="saving" @click="save">保存</UButton>
             <UButton color="neutral" variant="outline" @click="modalOpen = false">取消</UButton>

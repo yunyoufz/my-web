@@ -9,6 +9,7 @@ const isEn = computed(() => (props.error.url || '').startsWith('/en'))
 const d = computed(() => dict(isEn.value ? 'en' : 'zh'))
 const is404 = computed(() => props.error.statusCode === 404)
 const homePath = computed(() => (isEn.value ? '/en' : '/'))
+const { data: company } = await useCompany()
 
 function back() {
   clearError({ redirect: homePath.value })
@@ -21,7 +22,7 @@ useHead({
 
 <template>
   <div class="min-h-screen flex flex-col items-center justify-center bg-ink-900 text-center px-6">
-    <img src="/uploads/logo.png" class="h-14 w-14 rounded-xl mb-8" alt="logo" />
+    <img v-if="company?.logo" :src="company.logo" class="h-14 w-14 rounded-xl mb-8" alt="logo" />
     <p class="text-7xl font-bold text-primary-cyan mb-4">{{ error.statusCode }}</p>
     <h1 class="text-2xl font-semibold mb-2">
       {{ is404 ? d.error.notFoundTitle : d.error.serverErrorTitle }}

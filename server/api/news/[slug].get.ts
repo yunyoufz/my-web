@@ -1,7 +1,7 @@
 import { getDb } from '~~/server/db/sqlite'
-import { marked } from 'marked'
+import { cleanRichText } from '~~/server/utils/sanitize'
 
-// GET /api/news/:slug —— 公开新闻详情（markdown 转 html）
+// GET /api/news/:slug —— 公开新闻详情（HTML 正文）
 export default defineEventHandler(async (e) => {
   const slug = (e.context.params as any)?.slug
   const db = await getDb()
@@ -18,6 +18,6 @@ export default defineEventHandler(async (e) => {
     cover: row.cover || '',
     summary: row.summary || '',
     createdAt: row.created_at,
-    body: cleanRichText(await marked.parse(row.content_md || ''))
+    body: cleanRichText(row.content_html || '')
   }
 })

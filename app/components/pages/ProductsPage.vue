@@ -2,8 +2,9 @@
 // 产品中心（中英共用）：桌面端左侧分类导航 + 计数；移动端横滑 chips + 空状态引导
 import type { Category, Product } from '~/types'
 
-const { t, locale } = useSiteI18n()
+const { t } = useSiteI18n()
 const route = useRoute()
+const { data: company } = await useCompany()
 
 const { data: categories } = await useAsyncData('categories', () => $fetch<Category[]>('/api/categories'))
 const { data: products } = await useAsyncData('all-products', () => $fetch<Product[]>('/api/products'))
@@ -57,10 +58,7 @@ watch([selected, keyword], () => {
 
 usePageSeo({
   title: t.value.products.title,
-  description:
-    locale.value === 'en'
-      ? 'Browse the full range of Yunyou Textile fabrics: cotton, linen, polyester, nylon and more — for apparel, curtains, sofas and workwear.'
-      : '运优纺织产品中心：棉质、亚麻、涤纶、尼龙等功能性面料，覆盖女装、职业装、窗帘、沙发布艺等应用场景，支持来样定制。',
+  description: (company.value?.seoProducts as string) || '',
   canonicalPath: route.path
 })
 </script>
@@ -71,21 +69,20 @@ usePageSeo({
       <p class="section-eyebrow mb-3">{{ t.products.eyebrow }}</p>
       <h1 class="section-title mb-8">{{ t.products.title }}</h1>
 
-      <div class="lg:grid lg:grid-cols-[230px_1fr] lg:gap-10">
+      <div class="lg:grid lg:grid-cols-[auto_1fr] lg:gap-10">
         <!-- 桌面端：左侧分类导航（UTabs 垂直，吸顶） -->
         <aside class="hidden lg:block">
-          <nav class="glass sticky top-24 p-2">
+          <nav class="glass sticky top-24 p-3">
             <UTabs
               v-model="selected"
               :items="tabItems"
               orientation="vertical"
               :content="false"
-              color="primary"
               variant="pill"
               :ui="{
                 list: 'gap-1 bg-transparent !rounded-xl',
                 indicator: '!bg-primary-blue/80',
-                trigger: 'data-[state=active]:!text-white w-full justify-between !rounded-lg'
+                trigger: 'data-[state=active]:!text-white data-[state=active]:!bg-primary-blue/10 w-full justify-between !rounded-lg'
               }"
             />
           </nav>
@@ -98,12 +95,11 @@ usePageSeo({
               v-model="selected"
               :items="tabItems"
               :content="false"
-              color="primary"
               variant="pill"
               :ui="{
                 list: 'gap-2 bg-transparent !rounded-xl',
                 indicator: '!bg-primary-blue/80',
-                trigger: 'whitespace-nowrap data-[state=active]:!text-white !rounded-lg'
+                trigger: 'whitespace-nowrap data-[state=active]:!text-white data-[state=active]:!bg-primary-blue/10 !rounded-lg'
               }"
             />
           </div>

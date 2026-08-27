@@ -2,7 +2,7 @@
 // 首页（中英共用，语言由路由 /en 决定）：轮播 + 简介 + 产品精选 + 核心优势 + 最新动态 + 合作伙伴
 import type { Banner, NewsItem, Product, SiteAsset } from '~/types'
 
-const { t, locale, localePath } = useSiteI18n()
+const { t, localePath } = useSiteI18n()
 const route = useRoute()
 
 const { data: banners } = await useAsyncData('banners', () => $fetch<Banner[]>('/api/banners'))
@@ -18,17 +18,16 @@ const { data: company } = await useCompany()
 const { data: news } = await useAsyncData('home-news', () => $fetch<NewsItem[]>('/api/news?limit=3'))
 const { data: partners } = await useAsyncData('home-partners', () => $fetch<SiteAsset[]>('/api/assets?type=partner'))
 
-// 首页统计数字：后台可配（company_info.stats），为空时回退默认
-const DEFAULT_STATS = [
-  { value: '2013', label: '成立年份' },
-  { value: '2000亿+', label: '生态年交易额' },
-  { value: '8大', label: '面料系列' },
-  { value: '全球', label: '贸易网络' }
-]
-const stats = computed(() => {
-  const s = (company.value?.stats || []).filter((x: any) => x && x.value)
-  return s.length ? s : DEFAULT_STATS
-})
+// 首页统计数字：后台可配（company_info.stats），为空则不展示（不写死默认）
+const stats = computed(() => (company.value?.stats || []).filter((x: any) => x && x.value))
+
+// 首页 Hero 文案：后台可配（company.hero*），为空则留空
+const heroEyebrow = computed(() => company.value?.heroEyebrow || '')
+const heroSubtitle = computed(() => company.value?.heroSubtitle || '')
+const heroDefaultTitle = computed(() => company.value?.heroDefaultTitle || '')
+
+// 首页核心优势：后台可配（company.advantages），为空则不展示
+const advantages = computed(() => (company.value?.advantages || []).filter((a: any) => a && (a.title || a.desc)))
 
 // ===== 首页轮播（UCarousel）=====
 const heroBanners = computed(() => banners.value || [])
@@ -74,28 +73,22 @@ const config = useRuntimeConfig()
 const siteUrl = (config.public.siteUrl as string) || ''
 
 usePageSeo({
-  title:
-    locale.value === 'en'
-      ? 'Yunyou Textile — Global Textile Supply Chain Partner'
-      : '绍兴柯桥运优纺织有限公司 — 全球纺织供应链服务商',
-  description:
-    locale.value === 'en'
-      ? 'Yunyou Textile is a fabric trading and import-export company based in Keqiao, Shaoxing — one-stop supply of fabrics, accessories and finished textiles from China Textile City.'
-      : '绍兴柯桥运优纺织有限公司，依托中国轻纺城，主营针纺织品、轻纺原料、家纺产品、服装辅料，提供面料找样、代购、验布、跟单全流程服务。',
+  title: company.value?.name || '',
+  description: (company.value?.seoHome as string) || '',
   canonicalPath: route.path,
   titleOnly: true,
-  ogImage: banners.value?.[0]?.image || '/uploads/logo.png',
+  ogImage: banners.value?.[0]?.image || company.value?.logo,
   jsonLd: [
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: company.value?.name || '绍兴柯桥运优纺织有限公司',
+      name: company.value?.name || '',
       url: siteUrl,
-      logo: siteUrl + (company.value?.logo || '/uploads/logo.png'),
+      logo: company.value?.logo ? siteUrl + company.value.logo : undefined,
       address: {
         '@type': 'PostalAddress',
-        addressLocality: 'Shaoxing',
-        addressRegion: 'Zhejiang',
+        addressLocality: company.value?.city || '',
+        addressRegion: '',
         addressCountry: 'CN'
       }
     }
@@ -139,13 +132,13 @@ usePageSeo({
 
       <!-- 文案层 -->
       <div class="relative z-10 max-w-7xl mx-auto px-6 h-full flex flex-col justify-center">
-        <p class="section-eyebrow mb-4 animate-float-slow">{{ t.hero.eyebrow }}</p>
+        <p class="section-eyebrow mb-4 animate-float-slow">{{ heroEyebrow }}</p>
         <Transition name="banner-fade" mode="out-in">
           <h1 :key="heroActive" class="text-4xl md:text-6xl font-bold max-w-2xl leading-tight">
-            {{ heroBanners[heroActive]?.title || t.hero.defaultTitle }}
+            {{ heroBanners[heroActive]?.title || heroDefaultTitle }}
           </h1>
         </Transition>
-        <p class="mt-6 max-w-xl text-muted text-lg">{{ t.hero.subtitle }}</p>
+        <p class="mt-6 max-w-xl text-muted text-lg">{{ heroSubtitle }}</p>
         <div class="mt-8 flex gap-4">
           <NuxtLink
             :key="heroActiveLink"
@@ -239,8 +232,11 @@ usePageSeo({
     <section class="max-w-7xl mx-auto px-6 py-20">
       <h2 class="section-title text-center mb-12">{{ t.home.advantagesTitle }}</h2>
       <div class="grid md:grid-cols-4 gap-6">
-        <div v-for="a in t.home.advantages" :key="a.title" class="glass p-6 hover:-translate-y-1 hover:shadow-glow transition">
-          <div class="text-3xl mb-4">{{ a.icon }}</div>
+        <div v-for="a in advantages" :key="a.title" class="glass p-6 hover:-translate-y-1 hover:shadow-glow transition">
+          <div class="mb-4 text-primary-cyan">
+            <UIcon v-if="(a.icon || '').startsWith('i-')" :name="a.icon" class="w-8 h-8" />
+            <span v-else class="text-3xl">{{ a.icon }}</span>
+          </div>
           <h3 class="font-semibold text-lg mb-2">{{ a.title }}</h3>
           <p class="text-sm text-muted leading-relaxed">{{ a.desc }}</p>
         </div>

@@ -12,15 +12,18 @@ const props = withDefaults(
     city?: string
     ak?: string
     height?: string
+    title?: string
   }>(),
   {
-    address: '浙江省绍兴市柯桥区华舍街道时代广场H座1801-2室',
-    city: '绍兴市',
-    ak: '5FjLgKRmRPBw9JY7FMxMKz1TBxQ7EtlD',
-    height: '18rem'
+    address: '',
+    city: '',
+    ak: '',
+    height: '18rem',
+    title: ''
   }
 )
 
+const runtimeConfig = useRuntimeConfig()
 const USE_GL = false
 const NS_NAME = USE_GL ? 'BMapGL' : 'BMap'
 
@@ -83,7 +86,7 @@ function initMap() {
         const marker = new NS.Marker(point)
         map.addOverlay(marker)
         const info = new NS.InfoWindow(props.address, {
-          title: '绍兴柯桥运优纺织有限公司'
+          title: props.title
         })
         marker.openInfoWindow(info)
       }
@@ -94,7 +97,7 @@ function initMap() {
 
 onMounted(async () => {
   try {
-    await loadScript(props.ak)
+    await loadScript(props.ak || runtimeConfig.public.baiduMapAk)
     if (!(window as any)[NS_NAME]) {
       throw new Error(USE_GL ? 'BMapGL 未就绪（AK 未开通 WebGL 版矢量地图服务）' : 'BMap 未就绪')
     }

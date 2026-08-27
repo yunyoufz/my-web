@@ -1,5 +1,5 @@
 import { getDb } from '~~/server/db/sqlite'
-import { htmlToMarkdown } from '~~/server/utils/md'
+import { cleanRichText } from '~~/server/utils/sanitize'
 
 // PUT /api/admin/news —— 编辑新闻
 // body: { id, title, summary, cover, content(html, 为空则保留原正文), status, sort }
@@ -12,14 +12,14 @@ export default defineEventHandler(async (event) => {
   if (body.title !== undefined && !String(body.title).trim()) {
     throw createError({ statusCode: 400, statusMessage: '标题不能为空' })
   }
-  const contentMd = body.content?.trim() ? htmlToMarkdown(body.content) : row.content_md
+  const contentHtml = body.content?.trim() ? cleanRichText(body.content) : row.content_html
   db.prepare(
-    `UPDATE news SET title=?, summary=?, cover=?, content_md=?, status=?, sort=? WHERE id=?`
+    `UPDATE news SET title=?, summary=?, cover=?, content_html=?, status=?, sort=? WHERE id=?`
   ).run(
     body.title ?? row.title,
     body.summary ?? row.summary,
     body.cover ?? row.cover,
-    contentMd,
+    contentHtml,
     body.status ?? row.status,
     body.sort ?? row.sort,
     body.id

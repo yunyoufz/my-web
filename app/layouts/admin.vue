@@ -3,6 +3,7 @@
 // 登录态由全局路由中间件 app/middleware/admin-auth.global.ts 守卫
 const router = useRouter()
 const toast = useToast()
+const { data: company } = await useCompany()
 
 async function logout() {
   await $fetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
@@ -23,11 +24,11 @@ const menu = [
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-ink-900">
-    <aside class="w-56 shrink-0 border-r border-white/10 bg-ink-800/60 p-4 flex flex-col">
+  <div class="h-screen flex bg-ink-900 overflow-hidden">
+    <aside class="w-56 shrink-0 border-r border-white/10 bg-ink-800/60 p-4 flex flex-col overflow-y-auto">
       <div class="flex items-center gap-2 mb-8 px-2">
-        <img src="/uploads/logo.png" class="h-8 w-8 rounded-lg" alt="" />
-        <span class="font-bold">运优 · 后台</span>
+        <img v-if="company?.logo" :src="company.logo" class="h-8 w-8 rounded-lg" alt="" />
+        <span class="font-bold">{{ company?.name || '官网' }}</span>
       </div>
       <nav class="space-y-1 text-sm">
         <NuxtLink
@@ -45,12 +46,19 @@ const menu = [
         <NuxtLink to="/" class="block px-3 py-2 text-xs text-muted/60 hover:text-primary-cyan">
           ← 返回官网
         </NuxtLink>
-        <button class="block w-full text-left px-3 py-2 text-xs text-muted/60 hover:text-red-400 transition" @click="logout">
+        <UButton
+          color="error"
+          variant="ghost"
+          size="sm"
+          icon="i-lucide-log-out"
+          class="w-full justify-start"
+          @click="logout"
+        >
           退出登录
-        </button>
+        </UButton>
       </div>
     </aside>
-    <main class="flex-1 p-8 overflow-auto">
+    <main class="flex-1 px-0 overflow-auto">
       <slot />
     </main>
   </div>

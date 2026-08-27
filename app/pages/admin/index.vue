@@ -21,8 +21,8 @@ const { data: stats } = await useAsyncData('admin-stats', async () => {
 </script>
 
 <template>
-  <div>
-    <h1 class="text-2xl font-bold mb-8">仪表盘</h1>
+  <div class="p-8">
+    <h1 class="text-2xl font-bold8">仪表盘</h1>
     <div class="grid md:grid-cols-3 lg:grid-cols-5 gap-6">
       <div class="glass p-6">
         <p class="text-3xl font-bold text-primary-cyan">{{ stats?.products }}</p>

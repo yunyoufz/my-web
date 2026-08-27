@@ -2,13 +2,25 @@
 // 关于我们（中英共用）：简介 + 发展历程时间线 + 资质证书 + 联系方式 + 地图
 import type { SiteAsset } from '~/types'
 
-const { t, locale, localePath } = useSiteI18n()
+const { t, localePath } = useSiteI18n()
 const route = useRoute()
 
 const { data: company } = await useCompany()
 const { data: qualifications } = await useAsyncData('qualifications', () =>
   $fetch<SiteAsset[]>('/api/assets?type=qualification')
 )
+
+// 资质证书放大查看：nuxt-easy-lightbox
+// imgs 传对象数组（带标题），点击缩略图设 index 并打开
+const lightboxVisible = ref(false)
+const lightboxIndex = ref(0)
+const lightboxImgs = computed(() =>
+  (qualifications.value || []).map((q) => ({ src: q.image, title: q.name }))
+)
+function openLightbox(i: number) {
+  lightboxIndex.value = i
+  lightboxVisible.value = true
+}
 
 // 发展历程：从后台 company_info.milestones 读取（后台可编辑），不再前端写死
 const timelineItems = computed(() =>
@@ -17,10 +29,7 @@ const timelineItems = computed(() =>
 
 usePageSeo({
   title: t.value.about.title,
-  description:
-    locale.value === 'en'
-      ? 'Learn about Yunyou Textile — a textile trading and import-export company founded in 2013 in Keqiao, Shaoxing, the home of China Textile City.'
-      : '绍兴柯桥运优纺织有限公司：成立于2013年，依托中国轻纺城，深耕纺织产业链，主营针纺织品、轻纺原料、家纺产品、服装辅料。',
+  description: (company.value?.seoAbout as string) || '',
   canonicalPath: route.path
 })
 </script>
@@ -31,13 +40,14 @@ usePageSeo({
       <p class="section-eyebrow mb-3">{{ t.about.eyebrow }}</p>
       <h1 class="section-title mb-10">{{ t.about.title }}</h1>
 
-      <section class="grid md:grid-cols-2 gap-12 items-center mb-20">
+      <section class="grid items-center mb-20" :class="company?.aboutImage ? 'md:grid-cols-2 gap-12' : ''">
         <div>
           <h2 class="text-2xl font-semibold mb-4">{{ company?.name }}</h2>
           <p class="text-muted leading-relaxed">{{ company?.intro }}</p>
         </div>
         <img
-          src="/uploads/home/company_img1.jpg"
+          v-if="company?.aboutImage"
+          :src="company.aboutImage"
           class="rounded-2xl border border-white/10"
           :alt="company?.name || 'company'"
           loading="lazy"
@@ -66,13 +76,12 @@ usePageSeo({
       <section v-if="qualifications?.length" class="mb-20">
         <h2 class="section-title text-xl mb-8">{{ t.about.qualificationsTitle }}</h2>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <a
-            v-for="q in qualifications"
+          <button
+            v-for="(q, i) in qualifications"
             :key="q.id"
-            :href="q.link || q.image"
-            target="_blank"
-            rel="noopener"
-            class="glass overflow-hidden group hover:-translate-y-1 hover:shadow-glow transition"
+            type="button"
+            class="glass overflow-hidden group hover:-translate-y-1 hover:shadow-glow transition text-left cursor-pointer"
+            @click="openLightbox(i)"
           >
             <div class="aspect-[3/4] overflow-hidden bg-ink-800">
               <img
@@ -84,9 +93,19 @@ usePageSeo({
               />
             </div>
             <p class="p-3 text-sm text-center text-muted truncate">{{ q.name }}</p>
-          </a>
+          </button>
         </div>
       </section>
+
+      <!-- 资质证书放大查看：nuxt-easy-lightbox（客户端渲染，自带缩放/拖拽/旋转/切换） -->
+      <ClientOnly>
+        <VueEasyLightbox
+          :visible="lightboxVisible"
+          :imgs="lightboxImgs"
+          :index="lightboxIndex"
+          @hide="lightboxVisible = false"
+        />
+      </ClientOnly>
 
       <!-- 联系方式 -->
       <section class="glass p-8">
@@ -98,7 +117,7 @@ usePageSeo({
           <div>
             <p class="mb-2"><span class="text-white">{{ t.about.address }}：</span>{{ company?.address }}</p>
             <div class="mt-4">
-              <BaiduMap :height="'18rem'" />
+              <BaiduMap :height="'18rem'" :title="company?.name || ''" />
             </div>
           </div>
         </div>

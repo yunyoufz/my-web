@@ -3,7 +3,7 @@
 import type { Product, ProductDetail } from '~/types'
 
 const props = defineProps<{ slug: string }>()
-const { t, locale, localePath } = useSiteI18n()
+const { t, localePath } = useSiteI18n()
 const route = useRoute()
 
 const { data: product } = await useAsyncData(
@@ -15,11 +15,8 @@ if (!product.value) {
   throw createError({ statusCode: 404, statusMessage: 'product not found' })
 }
 
-const FALLBACK_IMG = '/uploads/home/company_img1.jpg'
-const images = computed(() => {
-  const imgs = product.value?.images || []
-  return imgs.length ? imgs : [FALLBACK_IMG]
-})
+// 图集：无图则不展示（不回退占位图）
+const images = computed(() => product.value?.images || [])
 const activeImage = ref(0)
 
 // 相关推荐：直接用分类过滤接口，不再拉全量
@@ -52,21 +49,18 @@ function goImage(i: number) {
 
 usePageSeo({
   title: p.title,
-  description:
-    locale.value === 'en'
-      ? `${p.title} — ${p.spec}. ${p.category} from Yunyou Textile.`
-      : `${p.title} — ${p.spec}，${p.category}，价格区间 ${p.priceRange}，支持来样定制。`,
+  description: `${p.title} — ${p.spec}，${p.category}`,
   canonicalPath: route.path,
-  ogImage: images.value[0],
+  ogImage: images.value[0] ? siteUrl + images.value[0] : undefined,
   jsonLd: [
     {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.title,
       description: p.spec,
-      image: siteUrl + images.value[0],
+      image: images.value[0] ? siteUrl + images.value[0] : undefined,
       category: p.category,
-      brand: { '@type': 'Brand', name: 'Yunyou Textile' }
+      brand: { '@type': 'Brand', name: useSiteBrand().value }
     },
     {
       '@context': 'https://schema.org',
@@ -143,7 +137,11 @@ usePageSeo({
       </div>
 
       <!-- 富文本详情 -->
-      <article class="glass p-8 mt-12 prose prose-invert max-w-none" v-html="product?.body"></article>
+      <article class="glass p-8 mt-12 max-w-none">
+        <div class="w-e-text-container">
+          <div data-slate-editor v-html="product?.body"></div>
+        </div>
+      </article>
 
       <!-- 相关推荐 -->
       <section v-if="relatedList.length" class="mt-16">

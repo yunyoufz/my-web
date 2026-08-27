@@ -1,4 +1,9 @@
 // 页面级 SEO：title / description / OG / canonical / hreflang / JSON-LD
+// 说明：本函数为同步（不再 await），useHead 必须在组件 setup 同步上下文中调用，
+// 否则 prerender/SSR 时 useNuxtApp 取不到实例会抛 E1001。company 用响应式 ref + computed，
+// company 数据加载完成后会自动回填到 meta。
+import { computed } from 'vue'
+import { useCompany } from '~/composables/useCompany'
 export function usePageSeo(opts: {
   title: string
   description: string
@@ -16,17 +21,25 @@ export function usePageSeo(opts: {
   const zhPath = path === '/en' || path.startsWith('/en/') ? (path === '/en' ? '/' : path.slice(3)) : path
   const enPath = zhPath === '/' ? '/en' : `/en${zhPath}`
 
-  const brand = locale.value === 'en' ? 'Yunyou Textile' : '绍兴柯桥运优纺织有限公司'
-  const fullTitle = opts.titleOnly ? opts.title : `${opts.title} | ${brand}`
+  // 品牌名：中英文均读后台 company（响应式）。英文优先 name_en，库空则回退中文 name（不写死任何企业名）
+  const { data: company } = useCompany()
+  const brand = computed(() => {
+    if (locale.value === 'en') return (company.value?.nameEn as string) || company.value?.name || ''
+    return company.value?.name || ''
+  })
+  const fullTitle = computed(() => opts.titleOnly ? opts.title : `${opts.title} | ${brand.value}`)
 
-  const meta = [
-    { name: 'description', content: opts.description },
-    { property: 'og:site_name', content: brand },
-    { property: 'og:title', content: fullTitle },
-    { property: 'og:description', content: opts.description },
-    { property: 'og:type', content: 'website' }
-  ]
-  if (opts.ogImage) meta.push({ property: 'og:image', content: opts.ogImage.startsWith('http') ? opts.ogImage : siteUrl + opts.ogImage })
+  const meta = computed(() => {
+    const m = [
+      { name: 'description', content: opts.description },
+      { property: 'og:site_name', content: brand.value },
+      { property: 'og:title', content: fullTitle.value },
+      { property: 'og:description', content: opts.description },
+      { property: 'og:type', content: 'website' }
+    ]
+    if (opts.ogImage) m.push({ property: 'og:image', content: opts.ogImage.startsWith('http') ? opts.ogImage : siteUrl + opts.ogImage })
+    return m
+  })
 
   useHead({
     title: fullTitle,

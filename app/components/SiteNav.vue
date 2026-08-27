@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // 全站导航：active 高亮 + 中英语言切换 + 移动端遮罩/锁滚动
+import { useSiteBrand } from '~/composables/useSiteBrand'
 const { t, localePath, langSwitchPath } = useSiteI18n()
 const route = useRoute()
 const isDev = import.meta.dev
+const siteBrand = useSiteBrand()
 const scrolled = ref(false)
 const menuOpen = ref(false)
+const { data: company } = await useCompany()
 
 const links = computed(() => [
   { to: localePath('/'), label: t.value.nav.home, exact: true },
@@ -36,25 +39,25 @@ onBeforeUnmount(() => {
 
 <template>
   <header
-    class="fixed top-0 inset-x-0 z-50 transition-all duration-300"
-    :class="scrolled || menuOpen ? 'glass border-b border-white/10' : 'bg-transparent'"
+    class="fixed top-0 inset-x-0 z-50 transition-colors duration-300 rounded-none border-b border-white/10"
+    :class="scrolled || menuOpen ? 'glass' : 'bg-transparent'"
   >
     <nav class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
       <NuxtLink :to="localePath('/')" class="flex items-center gap-2 group" @click="menuOpen = false">
-        <img src="/uploads/logo.png" alt="logo" class="h-9 w-9 rounded-lg object-cover" />
+        <img v-if="company?.logo" :src="company.logo" alt="logo" class="h-9 w-9 rounded-lg object-cover" />
         <span class="font-bold text-lg tracking-tight group-hover:text-primary-cyan transition-colors">
-          {{ t.brand }}
+          {{ siteBrand }}
         </span>
       </NuxtLink>
 
       <!-- 桌面端导航 -->
-      <div class="hidden md:flex items-center gap-7 text-sm">
+      <div class="hidden md:flex items-center gap-7 text-base">
         <NuxtLink
           v-for="l in links"
           :key="l.to"
           :to="l.to"
-          class="relative after:absolute after:-bottom-1 after:left-0 after:h-px after:bg-primary-cyan after:transition-all transition-colors"
-          :class="isActive(l.to, l.exact) ? 'text-white after:w-full' : 'text-muted hover:text-white after:w-0 hover:after:w-full'"
+          class="relative after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:bg-primary-cyan after:transition-all transition-colors"
+          :class="isActive(l.to, l.exact) ? 'text-white font-bold after:w-full' : 'text-white after:w-0 hover:after:w-full'"
         >
           {{ l.label }}
         </NuxtLink>
@@ -112,7 +115,7 @@ onBeforeUnmount(() => {
       enter-from-class="opacity-0 -translate-y-2"
       leave-to-class="opacity-0 -translate-y-2"
     >
-      <div v-if="menuOpen" class="md:hidden glass border-t border-white/10 px-6 py-4 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto">
+      <div v-if="menuOpen" class="md:hidden glass border-t border-white/10 rounded-none px-6 py-4 space-y-1 text-base max-h-[calc(100vh-4rem)] overflow-y-auto">
         <NuxtLink
           v-for="l in links"
           :key="l.to"

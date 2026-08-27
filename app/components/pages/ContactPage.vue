@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // 联系我们（中英共用）：联系信息 + 地图 + 在线留言（腾讯文档表单外链 + 微信二维码）
 // 询盘数据在腾讯文档后台收集，不经过本站数据库
-const { t, locale } = useSiteI18n()
+const { t } = useSiteI18n()
 const route = useRoute()
 
 const { data: company } = await useCompany()
 
-// 腾讯文档需求收集表单（沿用旧站）
-const DOC_FORM_URL = 'https://docs.qq.com/form/page/DQVJJSnJEVGttT2dN'
+// 腾讯文档需求收集表单：后台可配（company.docFormUrl），留空则不显示按钮
+const docFormUrl = computed(() => company.value?.docFormUrl || '')
 
 // 把联系方式多行文本拆成行，按关键词配图标
 const contactLines = computed(() => {
@@ -30,12 +30,9 @@ const contactLines = computed(() => {
 
 usePageSeo({
   title: t.value.contact.title,
-  description:
-    locale.value === 'en'
-      ? 'Contact Yunyou Textile — submit your sourcing inquiry online or via WeChat. Based in China Textile City, Keqiao, Shaoxing.'
-      : '联系运优纺织：在线填写采购需求（腾讯文档表单）或微信扫码提交，电话、邮箱、地址与地图导航。',
+  description: (company.value?.seoContact as string) || '',
   canonicalPath: route.path,
-  ogImage: '/uploads/contact/wechat-qr.png'
+  ogImage: company.value?.wechatQr || ''
 })
 </script>
 
@@ -60,7 +57,7 @@ usePageSeo({
             </li>
           </ul>
           <div class="mt-6 rounded-xl overflow-hidden border border-white/10">
-            <BaiduMap :height="'16rem'" />
+            <BaiduMap :height="'16rem'" :title="company?.name || ''" :address="company?.address || ''" :city="company?.city || ''" />
           </div>
         </div>
 
@@ -69,22 +66,24 @@ usePageSeo({
           <h2 class="text-lg font-semibold mb-2">{{ t.contact.inquiryTitle }}</h2>
           <p class="text-sm text-muted mb-8">{{ t.contact.inquiryDesc }}</p>
 
-          <a :href="DOC_FORM_URL" target="_blank" rel="noopener" class="btn-primary w-full max-w-xs">
+          <a v-if="docFormUrl" :href="docFormUrl" target="_blank" rel="noopener" class="btn-primary w-full max-w-xs">
             <UIcon name="i-lucide-file-text" class="w-5 h-5 mr-2" />
             {{ t.contact.tencentBtn }}
           </a>
 
           <div class="w-16 h-px bg-white/10 my-8"></div>
 
-          <img
-            src="/uploads/contact/wechat-qr.png"
-            :alt="t.contact.wechatTitle"
-            class="w-44 h-44 object-contain rounded-xl border border-white/10 bg-white/5 p-2"
-            loading="lazy"
-            decoding="async"
-          />
-          <p class="font-semibold mt-4">{{ t.contact.wechatTitle }}</p>
-          <p class="text-sm text-muted mt-1">{{ t.contact.wechatDesc }}</p>
+          <template v-if="company?.wechatQr">
+            <img
+              :src="company.wechatQr"
+              :alt="t.contact.wechatTitle"
+              class="w-44 h-44 object-contain rounded-xl border border-white/10 bg-white/5 p-2"
+              loading="lazy"
+              decoding="async"
+            />
+            <p class="font-semibold mt-4">{{ t.contact.wechatTitle }}</p>
+            <p class="text-sm text-muted mt-1">{{ t.contact.wechatDesc }}</p>
+          </template>
         </div>
       </div>
     </div>

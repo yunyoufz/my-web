@@ -11,5 +11,9 @@ export default defineEventHandler(async (event) => {
        ORDER BY p.sort ASC, p.id DESC`
     )
     .all()
-  return rows
+  return rows.map((p: any) => ({
+    ...p,
+    // 后台编辑回显直接返回存储的 HTML（保存时已清洗，居中/字色/底色等样式完整保留）
+    content_html: p.content_html || ''
+  }))
 })

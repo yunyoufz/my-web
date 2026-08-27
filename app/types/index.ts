@@ -52,13 +52,32 @@ export interface SiteAsset {
 export interface CompanyInfo {
   id?: number
   name: string
+  nameEn?: string
   intro: string
   contact: string
   address: string
+  city?: string
   logo: string
   icp?: string
   stats?: { value: string; label: string }[]
   milestones?: { year: string; text: string }[]
+  // 关于页配图 / 微信二维码 / 腾讯文档表单链接
+  aboutImage?: string
+  wechatQr?: string
+  docFormUrl?: string
+  // Hero 主视觉文案
+  heroEyebrow?: string
+  heroSubtitle?: string
+  heroDefaultTitle?: string
+  // 核心优势（首页）
+  advantages?: { icon: string; title: string; desc: string }[]
+  // SEO 描述（后台化，单语中文；空则无 meta description）
+  seoAbout?: string
+  seoHome?: string
+  seoContact?: string
+  seoProducts?: string
+  seoNews?: string
+  seoNewsDetail?: string
 }
 
 export interface Banner {

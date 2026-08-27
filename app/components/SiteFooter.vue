@@ -17,8 +17,8 @@ const links = computed(() => [
     <div class="max-w-7xl mx-auto px-6 py-12 grid md:grid-cols-3 gap-8 text-sm text-muted">
       <div>
         <div class="flex items-center gap-2 mb-4">
-          <img src="/uploads/logo.png" alt="logo" class="h-8 w-8 rounded-lg" />
-          <span class="text-white font-semibold">{{ company?.name || t.brand }}</span>
+          <img v-if="company?.logo" :src="company.logo" alt="logo" class="h-8 w-8 rounded-lg" />
+          <span class="text-white font-semibold">{{ company?.name }}</span>
         </div>
         <p class="leading-relaxed">{{ (company?.intro || '').slice(0, 80) }}…</p>
       </div>
@@ -37,7 +37,7 @@ const links = computed(() => [
         <p v-if="company?.icp" class="mt-4 text-xs text-muted/60">
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" class="hover:text-primary-cyan transition-colors">{{ company.icp }}</a>
         </p>
-        <p class="text-xs text-muted/60">© {{ new Date().getFullYear() }} {{ company?.name || '绍兴柯桥运优纺织有限公司' }}</p>
+        <p class="text-xs text-muted/60">© {{ new Date().getFullYear() }} {{ company?.name }}</p>
       </div>
     </div>
   </footer>

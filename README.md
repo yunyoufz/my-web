@@ -42,7 +42,6 @@
 │  ├─ db/sqlite.ts              # sql.js 封装（懒加载 getDb、transaction 批量落盘）
 │  ├─ api/                      # 公开接口 + admin/* 管理接口（login/logout/me 受保护）
 │  ├─ routes/sitemap.xml.ts、robots.txt.ts
-│  └─ scripts/seed.ts           # 种子数据（幂等）
 └─ public/uploads/              # 上传图片，随产物部署
 ```
 
@@ -59,18 +58,39 @@
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:3000 ，后台 /admin（需登录）
-pnpm generate       # 官网纯静态产物 → .output/public
-pnpm build:server   # 构建 node 后端（NITRO_PRESET=node-server）
-DEPLOY_PATH=/var/www/jxl-yunyou/public pnpm start:server   # 启动后端，构建按钮会复制产物到 DEPLOY_PATH
+pnpm dev            # http://localhost:3000 ，加载 .env.development ，后台 /admin（需登录）
+pnpm generate       # 官网纯静态产物 → .output/public（加载 .env.production）
+pnpm build:server   # 构建 node 后端（NITRO_PRESET=node-server，加载 .env.production）
+pnpm start:server   # 启动后端（--env-file=.env.production 注入生产环境变量，构建按钮会复制产物到 DEPLOY_PATH）
 ```
+
+## 环境变量（.env.* 配置）
+
+所有按环境区分的配置统一放在 env 文件，**切勿提交到仓库**（`.env.example` 为模板）：
+
+| 文件 | 用途 | 加载方式 |
+| --- | --- | --- |
+| `.env.development` | 本地开发 | `pnpm dev` 自动 `--dotenv .env.development` |
+| `.env.production`  | 生产部署 | `generate`/`build:server` 用 `--dotenv`；`start:server` 用 `node --env-file` 注入 |
+
+变量清单（详见 `.env.example`）：
+
+- `NODE_ENV`：`development` / `production`，生产态使后台登录 Cookie 带 `secure`（需 HTTPS）。
+- `ADMIN_PASSWORD` / `ADMIN_SECRET`：后台登录密码与 Cookie 签名密钥（生产务必改强随机值）。
+- `COOKIE_SECURE`：后台登录 Cookie 是否带 `secure`（仅 HTTPS 才发送）。`true`=仅 HTTPS 可登录（生产推荐，需 TLS 终止）；`false`=允许 HTTP 登录（仅限内网/可信网络，明文有截获风险）。不设置时默认：`NODE_ENV=production`→`true`，否则 `false`。
+- `DEPLOY_PATH`：build 接口生成 SSG 后复制到的 nginx 静态根（与 `deploy/nginx.conf.example` 的 `root` 一致；为空则只生成不部署）。
+- `NUXT_PUBLIC_SITE_URL`：站点域名，覆盖 `runtimeConfig.public.siteUrl`（影响 canonical/OG/sitemap/JSON-LD）。
+- `NUXT_PUBLIC_BAIDU_MAP_AK`：百度地图 Key，覆盖 `runtimeConfig.public.baiduMapAk`。
+
+> 生产说明：Nuxt 在构建产物运行后**不会自动读取 `.env`**，故 `start:server` 用 `node --env-file=.env.production`（Node ≥ 20.6 原生支持）注入；若用 systemd 托管，可在 unit 中 `EnvironmentFile=/path/.env.production` 代替。
 
 ## 部署 checklist
 
-1. `runtimeConfig.public.siteUrl` 改为真实域名（影响 canonical/OG/sitemap/JSON-LD）。
-2. 设置 `ADMIN_PASSWORD`（与可选 `ADMIN_SECRET`）。
-3. 企业信息后台填写 ICP 备案号（页脚自动展示，留空不显示）。
-4. nginx 托管 `.output/public`，反代 `/api` 到 node 后端（见 `deploy/nginx.conf.example`）。
+1. 复制 `.env.example` 为 `.env.production`，设置 `NUXT_PUBLIC_SITE_URL` 真实域名（影响 canonical/OG/sitemap/JSON-LD）。
+2. 设置 `ADMIN_PASSWORD`（与可选 `ADMIN_SECRET`）为强随机值。
+3. 设置 `DEPLOY_PATH` 指向 nginx 静态根（与 `deploy/nginx.conf.example` 的 `root` 一致）。
+4. 企业信息后台填写 ICP 备案号（页脚自动展示，留空不显示）。
+5. nginx 托管 `.output/public`，反代 `/api` 到 node 后端（见 `deploy/nginx.conf.example`）。
 
 ## 视觉主题
 

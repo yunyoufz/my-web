@@ -2,17 +2,15 @@
 // 新闻资讯列表（中英共用）
 import type { NewsItem } from '~/types'
 
-const { t, locale, localePath } = useSiteI18n()
+const { t, localePath } = useSiteI18n()
 const route = useRoute()
 
 const { data: news } = await useAsyncData('news-list', () => $fetch<NewsItem[]>('/api/news'))
+const { data: company } = await useCompany()
 
 usePageSeo({
   title: t.value.news.title,
-  description:
-    locale.value === 'en'
-      ? 'Company news and updates from Yunyou Textile — exhibitions, new fabric series and supply chain insights.'
-      : '运优纺织新闻资讯：公司动态、行业展会、新品面料发布与供应链洞察。',
+  description: (company.value?.seoNews as string) || '',
   canonicalPath: route.path
 })
 </script>

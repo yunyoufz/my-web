@@ -1,9 +1,7 @@
 import { getDb } from '~~/server/db/sqlite'
-import matter from 'gray-matter'
-import { marked } from 'marked'
+import { cleanRichText } from '~~/server/utils/sanitize'
 
 // GET /api/products/:slug —— 公开产品详情（DB 驱动）
-// 解析 content_md 的 frontmatter，并把正文 markdown 转 html
 export default defineEventHandler(async (e) => {
   const slug = (e.context.params as any)?.slug
   const db = await getDb()
@@ -18,18 +16,17 @@ export default defineEventHandler(async (e) => {
 
   if (!row) throw createError({ statusCode: 404, statusMessage: 'product not found' })
 
-  const { content, data } = matter(row.content_md || '')
-  const body = cleanRichText(await marked.parse(content || ''))
+  const body = cleanRichText(row.content_html || '')
 
   return {
     id: row.id,
     slug: row.slug,
-    title: data.title || row.name,
+    title: row.name,
     name: row.name,
     category: row.category || '',
     categoryId: Number(row.category_id),
-    spec: data.spec || row.spec,
-    priceRange: data.priceRange || row.price_range,
+    spec: row.spec,
+    priceRange: row.price_range,
     images: JSON.parse(row.images || '[]'),
     body
   }

@@ -24,7 +24,8 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxt/ui',
-    '@tailwindcss/vite'
+    '@tailwindcss/vite',
+    'nuxt-easy-lightbox'
   ],
 
   // Nuxt UI 主题：主色用 cyan（贴合品牌科技感），中性色用 slate
@@ -37,46 +38,55 @@ export default defineNuxtConfig({
     fonts: false
   },
 
-  // Nuxt Icon：服务端 bundle 打进本地 lucide 集合（SSR 渲染用）
+  // Nuxt Icon：离线可用，且无需逐个登记图标
+  // 关键根因：本项目 nitro preset='static'，@nuxt/icon 会把默认 provider 置为
+  // "iconify"（走公网 api.iconify.design）。一旦 provider 不是 'server'，serverBundle
+  // 会被整体禁用（dist/module.mjs 中 `provider !== "server" ? {disabled:true}`），
+  // 于是所有图标都去公网拉取，网络不通时报 "[Icon] failed to load icon"。
+  // 显式 provider:'server' 重新启用本地 serverBundle，SSR/SSG 阶段直接从已安装的
+  // @iconify-json/lucide 内联 SVG —— 任意 i-lucide-* 图标（含后台/数据库驱动的）都能
+  // 离线解析，彻底不再请求公网，也无需维护 clientBundle 图标清单。
+  // 三条配合（关键修复）：
+  //  1) provider:'server'  —— 启用 serverBundle 并注册 /api/_nuxt_icon 本地路由，
+  //     数据库驱动的 i-lucide-*（a.icon/l.icon 等 SSR 阶段才确定的图标）走该路由解析。
+  //  2) serverBundle.collections:['lucide'] —— 本地完整 lucide 集合，SSG 构建期内联进静态 HTML。
+  //  3) clientBundle.scan:true —— 自动扫描 app/ 下所有 i-lucide-* 进客户端 bundle。
+  //     SSR 渲染时 loadIcon 会先把 clientBundle 图标注入内存图标集（shared.js serverLoadIcon
+  //     → initClientBundle），_getIcon 命中即短路，不再发起易在 dev 下失败的 server 端相对
+  //     URL 请求，从而彻底消除 dev 控制台 "failed to load icon" 警告。完全自动，无需清单。
   icon: {
+    provider: 'server',
     serverBundle: {
+      // 整包 lucide 集合本地化，覆盖全部 i-lucide-* 用法（本项目只用 lucide）
       collections: ['lucide']
     },
-    // 客户端 bundle：显式列出运行时动态使用/漏扫的图标，
-    // 构建期直接从本地 @iconify-json/lucide 打包，客户端不再请求 api.iconify.design
-    //（否则 @iconify/vue 会走公网 API 拉取，网络不通时产生 "[Icon] failed to load icon" 警告）
     clientBundle: {
-      icons: [
-        'lucide:newspaper',
-        'lucide:phone',
-        'lucide:mail',
-        'lucide:message-circle',
-        'lucide:map-pin',
-        'lucide:file-text',
-        'lucide:info'
-      ]
+      scan: true
     }
   },
 
   css: [
-    '~/assets/css/main.css'
+    '~/assets/css/main.css',
+    // WangEditor 富文本公开展示样式（详情页 v-html 渲染用，结构样式 100% 还原编辑器）
+    '@wangeditor/editor/dist/css/style.css'
   ],
 
-  // 站点域名（SEO canonical / og / sitemap 用，部署前请改为真实域名）
+  // 公开运行时配置：此处仅声明 key + 占位默认值，真实值由 .env.* 的 NUXT_PUBLIC_* 注入
+  // （单一来源见 .env.example / .env.development / .env.production，不要在这里写死真实值）
   runtimeConfig: {
     public: {
-      siteUrl: 'https://www.yunyou-textile.com'
+      siteUrl: '',
+      baiduMapAk: ''
     }
   },
 
   app: {
     head: {
       htmlAttrs: { class: 'dark' },
-      title: '绍兴柯桥运优纺织有限公司',
+      title: '官网',
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: '绍兴柯桥运优纺织有限公司 —— 专业纺织面料供应' }
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' }
       ],
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }]
     }

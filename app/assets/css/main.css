@@ -33,6 +33,17 @@
   --animate-pulse-glow: pulseGlow 3s ease-in-out infinite;
 }
 
+/* 全站隐藏滚动条（保留滚动能力：滚轮 / 触摸 / 键盘） */
+@layer base {
+  * {
+    scrollbar-width: none;      /* Firefox */
+    -ms-overflow-style: none;   /* 旧版 Edge / IE */
+  }
+  *::-webkit-scrollbar {
+    display: none;              /* WebKit（Chrome / Safari / Edge） */
+  }
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
@@ -52,6 +63,13 @@
     background-image: var(--background-image-glow-blue);
     background-attachment: fixed;
     min-height: 100vh;
+  }
+  /* Nuxt UI 按钮（含 link/ghost 等无边框变体）悬浮显示手型；
+     默认按钮元素不把手型；disabled 仍由组件自身的 cursor-not-allowed 覆盖 */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  a[data-slot='base'] {
+    cursor: pointer;
   }
 }
 
@@ -74,3 +92,23 @@
     @apply text-sm font-semibold uppercase tracking-[0.2em] text-primary-cyan/80;
   }
 }
+
+/* WangEditor 富文本公开展示：引入官方结构样式，但适配官网深色主题。
+   官方 CSS 默认浅色配色（.w-e-text-container 白底 #fff / 文字 #333），
+   直接套在深色 glass 卡片上会导致白底黑字、正文不可读，故在此覆盖
+   底色与文字色，仅保留官方对列表/表格/引用/代码块的结构定义。 */
+.w-e-text-container {
+  background-color: transparent;
+  color: inherit;
+}
+.w-e-text-container [data-slate-editor] {
+  color: inherit;
+}
+.w-e-text-container [data-slate-editor] blockquote {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-left-color: var(--color-primary-cyan);
+}
+.w-e-text-container [data-slate-editor] table th {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+

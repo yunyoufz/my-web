@@ -4,7 +4,6 @@ node_modules
 # Nuxt 构建/生成产物
 .nuxt
 .output
-.data
 
 # 日志
 *.log
@@ -15,3 +14,4 @@ Thumbs.db
 node_modules
 .VSCodeCounter
 dist
+.codebuddy

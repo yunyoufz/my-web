@@ -6,6 +6,7 @@ const password = ref('')
 const loading = ref(false)
 const toast = useToast()
 const router = useRouter()
+const { data: company } = await useCompany()
 
 async function login() {
   if (!password.value) return
@@ -25,8 +26,8 @@ async function login() {
   <div class="min-h-screen flex items-center justify-center bg-ink-900 bg-grid-tech">
     <div class="glass p-8 w-full max-w-sm">
       <div class="flex items-center gap-2 mb-6 justify-center">
-        <img src="/uploads/logo.png" class="h-10 w-10 rounded-lg" alt="" />
-        <span class="font-bold text-lg">运优 · 后台管理</span>
+        <img v-if="company?.logo" :src="company.logo" class="h-10 w-10 rounded-lg" alt="" />
+        <span class="font-bold text-lg">{{ company?.name || '官网' }}</span>
       </div>
       <form class="space-y-4" @submit.prevent="login">
         <label class="block">
