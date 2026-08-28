@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CropFileUpload from '~/components/admin/CropFileUpload.client.vue'
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
@@ -83,11 +84,13 @@ async function remove(id: number) {
           <div>
             <span class="text-muted text-sm">图片（必传）</span>
             <div class="mt-2">
-              <UFileUpload
+              <CropFileUpload
                 v-model="image.file"
-                accept="image/*"
-                class="w-full"
-                :ui="{ file: 'relative p-0 h-auto', fileLeadingAvatar: 'w-full h-auto object-contain! rounded-lg' }"
+                :aspect="16/9"
+                ratio-label="16:9"
+                label="轮播图"
+                preview-class="aspect-[16/9] w-full"
+                :max-size="1600"
               />
             </div>
           </div>

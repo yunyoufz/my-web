@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { h } from 'vue'
+import { h, onBeforeUnmount } from 'vue'
+import CropImageModal from '~/components/admin/CropImageModal.client.vue'
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
@@ -120,12 +121,17 @@ async function openEdit(p: any) {
   showForm.value = true
 }
 
-// 产品图集：直接用 UFileUpload 的 multiple 自带多图预览，不再自定义 <img> 网格。
-// v-model 绑定 File[]；已存的服务端图片（URL）在打开编辑时 fetch 成 File 一并交给组件预览，
-// 并用 savedUrlMap 记录 File→已存URL，保存时据此判断「保留/新增上传/被删物理清理」。
-const productImages = ref<File[]>([])
+// 产品图集：选图后逐张弹出裁剪框锁 1:1 比例，裁完 add 进列表；
+// 已存的服务端图片（URL）在打开编辑时 fetch 成 File 一并预览，并用 savedUrlMap 记录 File→已存URL。
+interface ProductImageItem { file: File; url: string }
+const productImages = ref<ProductImageItem[]>([])
 const savedUrlMap = new Map<File, string>()
+
+function revokeImages() {
+  productImages.value.forEach((it) => URL.revokeObjectURL(it.url))
+}
 function resetImages() {
+  revokeImages()
   productImages.value = []
   savedUrlMap.clear()
 }
@@ -137,11 +143,67 @@ async function loadSavedImages(urls: string[]) {
       const blob = await res.blob()
       const name = decodeURIComponent((url.split('/').pop() || 'image.png').split('?')[0] || 'image.png')
       const file = new File([blob], name, { type: blob.type || 'image/png' })
-      productImages.value.push(file)
       savedUrlMap.set(file, url)
+      productImages.value.push({ file, url: URL.createObjectURL(file) })
     } catch { /* 跳过无法加载的已存图 */ }
   }))
 }
+
+// 逐张裁剪上传
+const fileInput = ref<HTMLInputElement | null>(null)
+const showCrop = ref(false)
+const cropSrc = ref('')
+const cropName = ref('')
+const cropQueue = ref<{ url: string; name: string }[]>([])
+
+function pickImages() {
+  fileInput.value?.click()
+}
+function onSelect(e: Event) {
+  const input = e.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  input.value = ''
+  if (!files.length) return
+  cropQueue.value.push(...files.map((f) => ({ url: URL.createObjectURL(f), name: f.name })))
+  if (!showCrop.value) startNextCrop()
+}
+function startNextCrop() {
+  const next = cropQueue.value[0]
+  if (!next) { showCrop.value = false; return }
+  cropSrc.value = next.url
+  cropName.value = next.name
+  showCrop.value = true
+}
+function renameToType(name: string, type: string) {
+  const base = name.replace(/\.[^./\\]+$/, '') || 'image'
+  const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'
+  return `${base}.${ext}`
+}
+function onCropConfirm(blob: Blob) {
+  const name = renameToType(cropName.value, 'image/webp')
+  const cropped = new File([blob], name, { type: 'image/webp' })
+  productImages.value.push({ file: cropped, url: URL.createObjectURL(cropped) })
+  shiftQueue()
+}
+function onCropCancel() {
+  shiftQueue()
+}
+function shiftQueue() {
+  const done = cropQueue.value.shift()
+  if (done) URL.revokeObjectURL(done.url)
+  if (cropQueue.value.length) startNextCrop()
+  else { showCrop.value = false; cropSrc.value = ''; cropName.value = '' }
+}
+function removeImage(i: number) {
+  const it = productImages.value[i]
+  if (!it) return
+  URL.revokeObjectURL(it.url)
+  productImages.value.splice(i, 1)
+}
+onBeforeUnmount(() => {
+  revokeImages()
+  cropQueue.value.forEach((q) => URL.revokeObjectURL(q.url))
+})
 // 富文本内联图：记录本次会话上传，保存/取消时按 HTML 差异删旧、删未保存的孤儿图
 const richEditorRef = ref()
 function cancel() {
@@ -158,10 +220,10 @@ async function save() {
     const finalImages: string[] = []
     const keptSaved = new Set<string>()
     const newFiles: File[] = []
-    for (const file of productImages.value) {
-      const url = savedUrlMap.get(file)
+    for (const it of productImages.value) {
+      const url = savedUrlMap.get(it.file)
       if (url) { finalImages.push(url); keptSaved.add(url) }
-      else newFiles.push(file)
+      else newFiles.push(it.file)
     }
     for (const file of newFiles) {
       const fd = new FormData()
@@ -297,17 +359,38 @@ async function remove(id: number) {
           </div>
 
           <div>
-            <span class="text-muted text-sm">图片（可多张，保存时才上传；直接在此增删）</span>
-            <UFileUpload
-              v-model="productImages"
-              multiple
-              accept="image/*"
-              position="inside"
-              layout="list"
-              label="Drop your images here"
-              description="SVG, PNG, JPG or GIF (max. 2MB)"
-              class="mt-2 w-full"
-              :ui="{ base: 'min-h-48' }"
+            <span class="text-muted text-sm">图片（可多张，建议比例 1:1；保存时才上传，可在弹窗内逐张裁剪）</span>
+            <div class="mt-2">
+              <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="onSelect" />
+              <UButton icon="i-lucide-image-plus" variant="soft" @click="pickImages">添加图片</UButton>
+              <div class="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                <div
+                  v-for="(it, i) in productImages"
+                  :key="i"
+                  class="relative group"
+                >
+                  <img :src="it.url" class="aspect-square w-full object-cover rounded-lg border border-default" />
+                  <UButton
+                    icon="i-lucide-trash-2"
+                    size="xs"
+                    color="error"
+                    variant="solid"
+                    class="absolute right-1 top-1"
+                    @click="removeImage(i)"
+                  />
+                  <span v-if="savedUrlMap.has(it.file)" class="absolute left-1 bottom-1 text-[10px] bg-black/60 text-white px-1 rounded">已存</span>
+                </div>
+              </div>
+            </div>
+            <CropImageModal
+              v-model:open="showCrop"
+              :src="cropSrc"
+              :aspect="1"
+              ratio-label="1:1"
+              :max-size="1200"
+              title="裁剪产品图"
+              @confirm="onCropConfirm"
+              @cancel="onCropCancel"
             />
           </div>
 

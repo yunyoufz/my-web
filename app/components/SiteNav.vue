@@ -44,7 +44,7 @@ onBeforeUnmount(() => {
   >
     <nav class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
       <NuxtLink :to="localePath('/')" class="flex items-center gap-2 group" @click="menuOpen = false">
-        <img v-if="company?.logo" :src="company.logo" alt="logo" class="h-9 w-9 rounded-lg object-cover" />
+        <img v-if="company?.logo" :src="company.logo" alt="logo" class="h-8 w-auto max-w-[140px] rounded-lg object-contain" />
         <span class="font-bold text-lg tracking-tight group-hover:text-primary-cyan transition-colors">
           {{ siteBrand }}
         </span>

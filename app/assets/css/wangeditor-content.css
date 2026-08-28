@@ -60,6 +60,14 @@
   height: auto;
 }
 
+/* 内联图片：约束最大宽度避免窄屏溢出；圆角 + 上下间距统一视觉（富文本不锁比例，完整显示） */
+.w-e-text-container [data-slate-editor] img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 0.75em 0;
+}
+
 /* 待办列表（真实渲染结构：<div data-w-e-type="todo"><input checkbox>文字</div>，
  * 非 ul/li，且官方 style.css 的 `.w-e-text-container *{margin:0;padding:0}` 已清零缩进。
  * 需手动补 flex 布局 + 左缩进，使其与 ul/ol 视觉对齐。

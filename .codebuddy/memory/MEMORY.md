@@ -50,6 +50,18 @@
 - **图片无默认回退（2026-08-25）**：about_image/wechat_qr/logo 为空则 v-if 不渲染，不写死占位图。
 - **上传「保存时才真正上传」+ 删旧文件（2026-08-26）**：统一 `app/composables/useDeferredUpload.ts`；白名单 jpg/png/webp/gif ≤5MB。
 
+## 图片比例规范与裁剪（2026-08-28 锁定）
+- **混合方案（用户拍板）**：cover 类字段在后台**上传时即裁剪锁比例**（vue-advanced-cropper，客户端 canvas）；contain 类字段**仅展示端约束、不裁剪**（Logo/二维码等需完整显示，裁剪会破坏）。
+- **导出格式（2026-08-28 改 webp）**：裁剪结果默认 `image/webp`、`quality=0.9`（体积比 jpg 小 25~35%，利于 SSG 加载/SEO；现代浏览器全覆盖，cover 类均不透明）。`CropImageModal`/`CropFileUpload` 的 `outputType` 已参数化可逐字段覆盖。`products.vue` 多图裁剪的 `new File(..., 'image/webp')` 同步改。
+- **比例规范**：banner=16:9、产品图集=1:1、新闻封面=16:9、aboutImage=16:9、二维码=1:1（且不可裁切）；logo/合作伙伴/富文本内联图用 `object-contain` 不裁切。
+- **新增组件（客户端专用 `.client.vue`，避免 SSR 触 canvas）**：
+  - `app/components/admin/CropImageModal.client.vue`：通用裁剪对话框，`<Cropper :stencil-props="{aspectRatio}" :canvas="{maxWidth,maxHeight}">`，确认时 `cropper.getResult().canvas.toBlob(blob=>emit('confirm',blob), outputType, quality)`。API 来自 vue-advanced-cropper 2.8.9 官方文档（Context7 查得）。
+  - `app/components/admin/CropFileUpload.client.vue`：单图上传+裁剪包装，`v-model: File|null`，选图→弹 CropImageModal→裁完 Blob 转 File 回传。
+- **集成点（cover 类）**：`app/pages/admin/banners.vue`(image)、`company.vue`(aboutImage)、`news.vue`(cover) 把 `UFileUpload` 换成 `CropFileUpload`；`products.vue` 产品图集改成「隐藏 input + 逐张裁剪队列 + 自定义网格预览」，裁完 push 进 `productImages`（对象数组 `{file,url}`）。
+- **products.vue 图集真相（重要）**：产品图集**没有**用 `useDeferredImageList`，而是自管 `productImages: ProductImageItem[]` + `savedUrlMap: Map<File,string>` + 自定义 `$fetch` 上传（save 遍历 productImages：已存 URL 保留、新 File 上传、被移除的 flush 删）。原 UFileUpload multiple 自带预览，现替换为自定义网格+裁剪。
+- **展示端约束**：`SiteNav` logo 改 `object-contain` + `max-w-[140px]`（横版 logo 不裁切）；`AboutPage` aboutImage 加 `aspect-[16/9] object-cover`；`ProductCard` 列表图 `aspect-[4/3]`→`aspect-square`（统一 1:1，与详情画廊一致）；`wangeditor-content.css` 新增内联 `img{max-width:100%;height:auto;border-radius;margin}`（富文本图不锁比例，仅防溢出）。
+- **依赖**：`vue-advanced-cropper@2.8.9`（pnpm 安装）。裁剪为客户端运行时，不影响 SSG。
+
 ## 待用户补全
 - 真实域名（`runtimeConfig.public.siteUrl` 当前 `https://www.yunyoufz.com`，可由 `.env.production` 的 `NUXT_PUBLIC_SITE_URL` 覆盖，影响 canonical/OG/sitemap/JSON-LD）。
 - ICP 备案号；生产 `ADMIN_PASSWORD`/`ADMIN_SECRET`（需改强随机值）。

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { h } from 'vue'
+import CropFileUpload from '~/components/admin/CropFileUpload.client.vue'
 definePageMeta({ middleware: 'admin-only', layout: 'admin' })
 
 const toast = useToast()
@@ -30,7 +31,7 @@ const newsColumns = [
   { id: 'title', header: '标题', cell: ({ row }) => {
     return h('span', { class: 'max-w-md truncate inline-block align-middle' }, row.original.title)
   } },
-  { id: 'created_at', header: '发布时间', cell: ({ row }) => {
+  { id: 'created_at', header: '创建时间', cell: ({ row }) => {
     return h('span', { class: 'whitespace-nowrap text-muted' }, (row.original.created_at || '').slice(0, 10))
   } },
   { id: 'status', header: '状态', cell: ({ row }) => {
@@ -202,11 +203,13 @@ async function remove(id: number) {
           <div>
             <span class="text-muted text-sm">封面图</span>
             <div class="mt-2">
-              <UFileUpload
+              <CropFileUpload
                 v-model="cover.file"
-                accept="image/*"
-                class="w-full"
-                :ui="{ file: 'relative p-0 h-auto', fileLeadingAvatar: 'w-full h-auto object-contain! rounded-lg' }"
+                :aspect="16/9"
+                ratio-label="16:9"
+                label="封面图"
+                preview-class="aspect-[16/9] w-full"
+                :max-size="1600"
               />
             </div>
           </div>

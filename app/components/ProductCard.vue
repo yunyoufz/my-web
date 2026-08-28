@@ -14,7 +14,7 @@ const { localePath } = useSiteI18n()
     class="group hover:-translate-y-1.5 hover:shadow-glow transition-all duration-300"
     :ui="{ root: '!p-0 glass overflow-hidden block', body: 'p-0' }"
   >
-    <div class="relative aspect-[4/3] overflow-hidden bg-ink-800">
+    <div class="relative aspect-square overflow-hidden bg-ink-800">
       <img
         :src="product.images?.[0]"
         :alt="product.title"

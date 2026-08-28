@@ -48,7 +48,7 @@ usePageSeo({
         <img
           v-if="company?.aboutImage"
           :src="company.aboutImage"
-          class="rounded-2xl border border-white/10"
+          class="w-full aspect-[16/9] rounded-2xl border border-white/10 object-cover"
           :alt="company?.name || 'company'"
           loading="lazy"
           decoding="async"
