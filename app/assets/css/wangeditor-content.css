@@ -1,0 +1,77 @@
+/* 富文本（WangEditor）公开展示结构样式
+ *
+ * 依据官方文档（wangeditor-v5-doc/content.md）：
+ *   "编辑器输出或者生成的 HTML 都是纯标签，没有内联样式。所以，显示 HTML 时需要你自定义样式。"
+ *
+ * 官方 dist/css/style.css 仅含编辑器 UI 与少量内容结构样式（p / h1-h5 / blockquote /
+ * table / code / img），【不含】 ul / ol 的 list-style 与缩进；且其
+ * `.w-e-text-container *{margin:0;padding:0}` 会把列表缩进清零。
+ * 因此列表符号、序号、缩进必须在此自定义，否则 SSG 公开页（纯 v-html）列表无样式。
+ *
+ * 本文件仅承载富文本展示结构样式，不混入全局主题（main.css）。
+ * 加载顺序见 nuxt.config：main.css → 官方 style.css → 本文件（最后，覆盖生效）。
+ */
+
+/* 容器浅色配色覆盖为深色透明（官方默认白底 #fff / 黑字 #333 套深色卡片不可读） */
+.w-e-text-container {
+  background-color: transparent;
+  color: inherit;
+}
+.w-e-text-container [data-slate-editor] {
+  color: inherit;
+}
+
+/* 代码块：保留官方浅色背景（#f5f2f0）与 token 高亮配色（均为浅底设计），
+   但必须把 color 从 inherit 改回深色，否则浅字+浅底不可读 */
+.w-e-text-container [data-slate-editor] code {
+  color: #1a1a1a;
+}
+.w-e-text-container [data-slate-editor] pre > code {
+  color: #1a1a1a;
+}
+
+/* 引用块 / 表头：深色微透适配 */
+.w-e-text-container [data-slate-editor] blockquote {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-left-color: var(--color-primary-cyan);
+}
+.w-e-text-container [data-slate-editor] table th {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* 列表结构样式（官方 CSS 缺失，必须自定义）：恢复符号 + 缩进 + 间距 */
+.w-e-text-container [data-slate-editor] ul {
+  list-style: disc;
+  padding-inline-start: 1.75em;
+  margin: 1em 0;
+}
+.w-e-text-container [data-slate-editor] ol {
+  list-style: decimal;
+  padding-inline-start: 1.75em;
+  margin: 1em 0;
+}
+.w-e-text-container [data-slate-editor] li {
+  margin: 0.35em 0;
+}
+
+/* 上传视频自适应容器宽度（WangEditor 可能写入固定尺寸，窄屏会溢出） */
+.w-e-text-container [data-slate-editor] video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 待办列表（真实渲染结构：<div data-w-e-type="todo"><input checkbox>文字</div>，
+ * 非 ul/li，且官方 style.css 的 `.w-e-text-container *{margin:0;padding:0}` 已清零缩进。
+ * 需手动补 flex 布局 + 左缩进，使其与 ul/ol 视觉对齐。
+ * 实测 DOM 来源：.output/public/news/1787566401710-xbco1c/index.html */
+.w-e-text-container [data-slate-editor] [data-w-e-type="todo"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0.35em 0;
+}
+.w-e-text-container [data-slate-editor] [data-w-e-type="todo"] input[type="checkbox"] {
+  margin-top: 0.2em;
+  flex-shrink: 0;
+  cursor: default;
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 新闻详情（中英共用）
 import type { NewsDetail } from '~/types'
+import { ref, nextTick, watch, onMounted } from 'vue'
 
 const props = defineProps<{ slug: string }>()
 const { t, localePath } = useSiteI18n()
@@ -16,6 +17,16 @@ if (!news.value) {
 }
 
 const n = news.value!
+
+// 富文本内的代码块：客户端用 Prism.js 重新语法高亮（离线打包，详见 app/utils/codeHighlight.ts）
+const containerRef = ref<HTMLElement | null>(null)
+async function highlightCode() {
+  if (!import.meta.client || !containerRef.value) return
+  const { highlightCodeBlocks } = await import('~/utils/codeHighlight')
+  highlightCodeBlocks(containerRef.value)
+}
+onMounted(() => nextTick(highlightCode))
+watch(() => news.value?.body, () => nextTick(highlightCode))
 
 // 面包屑（Nuxt UI UBreadcrumb）
 const breadcrumbItems = computed(() => [
@@ -74,7 +85,7 @@ usePageSeo({
         />
 
         <div class="glass p-8 max-w-none">
-          <div class="w-e-text-container">
+          <div class="w-e-text-container" ref="containerRef">
             <div data-slate-editor v-html="news?.body"></div>
           </div>
         </div>

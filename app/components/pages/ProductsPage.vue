@@ -89,19 +89,30 @@ usePageSeo({
         </aside>
 
         <div class="min-w-0">
-          <!-- 移动端：分类筛选 UTabs（横滑 chips） -->
+          <!-- 移动端：自定义横滑 chips（避免 UTabs 在窄屏下仅显示 badge 数字） -->
           <div class="lg:hidden mb-8 -mx-6 px-6 overflow-x-auto pb-1">
-            <UTabs
-              v-model="selected"
-              :items="tabItems"
-              :content="false"
-              variant="pill"
-              :ui="{
-                list: 'gap-2 bg-transparent !rounded-xl',
-                indicator: '!bg-primary-blue/80',
-                trigger: 'whitespace-nowrap data-[state=active]:!text-white data-[state=active]:!bg-primary-blue/10 !rounded-lg'
-              }"
-            />
+            <div class="flex gap-2">
+              <button
+                v-for="item in tabItems"
+                :key="item.value"
+                type="button"
+                class="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                :class="
+                  selected === item.value
+                    ? 'bg-primary-blue text-white'
+                    : 'bg-white/5 text-[#F5F8FF] hover:bg-white/10'
+                "
+                @click="selectCategory(Number(item.value))"
+              >
+                <span>{{ item.label }}</span>
+                <span
+                  class="rounded-md px-1.5 py-0.5 text-xs"
+                  :class="selected === item.value ? 'bg-white/20' : 'bg-white/10 text-muted'"
+                >
+                  {{ item.badge }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <p class="text-sm text-muted mb-5">{{ t.products.totalCount(filtered.length) }}</p>

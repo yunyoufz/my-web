@@ -93,22 +93,5 @@
   }
 }
 
-/* WangEditor 富文本公开展示：引入官方结构样式，但适配官网深色主题。
-   官方 CSS 默认浅色配色（.w-e-text-container 白底 #fff / 文字 #333），
-   直接套在深色 glass 卡片上会导致白底黑字、正文不可读，故在此覆盖
-   底色与文字色，仅保留官方对列表/表格/引用/代码块的结构定义。 */
-.w-e-text-container {
-  background-color: transparent;
-  color: inherit;
-}
-.w-e-text-container [data-slate-editor] {
-  color: inherit;
-}
-.w-e-text-container [data-slate-editor] blockquote {
-  background-color: rgba(255, 255, 255, 0.05);
-  border-left-color: var(--color-primary-cyan);
-}
-.w-e-text-container [data-slate-editor] table th {
-  background-color: rgba(255, 255, 255, 0.08);
-}
+
 

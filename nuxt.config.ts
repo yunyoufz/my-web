@@ -13,7 +13,6 @@ export default defineNuxtConfig({
   srcDir: 'app',
   dir: {
     pages: 'pages',
-    components: 'components',
     layouts: 'layouts',
     middleware: 'middleware',
     assets: 'assets'
@@ -28,13 +27,9 @@ export default defineNuxtConfig({
     'nuxt-easy-lightbox'
   ],
 
-  // Nuxt UI 主题：主色用 cyan（贴合品牌科技感），中性色用 slate
+  // Nuxt UI 主题：主色/中性色在 app.config.ts 的 ui.colors 配置（v4 设计系统语义色归 app.config）
   // fonts: false —— 禁用 @nuxt/fonts 的 Google Fonts 在线拉取，使用系统默认字体
   ui: {
-    colors: {
-      primary: 'cyan',
-      neutral: 'slate'
-    },
     fonts: false
   },
 
@@ -67,8 +62,10 @@ export default defineNuxtConfig({
 
   css: [
     '~/assets/css/main.css',
-    // WangEditor 富文本公开展示样式（详情页 v-html 渲染用，结构样式 100% 还原编辑器）
-    '@wangeditor/editor/dist/css/style.css'
+    // WangEditor 官方编辑器 UI 与基础内容结构样式（p/h/blockquote/table/code）
+    '@wangeditor/editor/dist/css/style.css',
+    // 富文本公开展示覆盖：深色适配 + 官方 CSS 缺失的列表/缩进结构样式（须最后加载以覆盖生效）
+    '~/assets/css/wangeditor-content.css'
   ],
 
   // 公开运行时配置：此处仅声明 key + 占位默认值，真实值由 .env.* 的 NUXT_PUBLIC_* 注入

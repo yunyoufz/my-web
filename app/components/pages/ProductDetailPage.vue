@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 产品详情（中英共用）：多图画廊 + 规格信息 + 富文本详情 + 相关推荐（按分类接口取数）
 import type { Product, ProductDetail } from '~/types'
+import { ref, nextTick, watch, onMounted } from 'vue'
 
 const props = defineProps<{ slug: string }>()
 const { t, localePath } = useSiteI18n()
@@ -30,6 +31,16 @@ const relatedList = computed(() =>
 const config = useRuntimeConfig()
 const siteUrl = (config.public.siteUrl as string) || ''
 const p = product.value!
+
+// 富文本内的代码块：客户端用 Prism.js 重新语法高亮（离线打包，详见 app/utils/codeHighlight.ts）
+const containerRef = ref<HTMLElement | null>(null)
+async function highlightCode() {
+  if (!import.meta.client || !containerRef.value) return
+  const { highlightCodeBlocks } = await import('~/utils/codeHighlight')
+  highlightCodeBlocks(containerRef.value)
+}
+onMounted(() => nextTick(highlightCode))
+watch(() => product.value?.body, () => nextTick(highlightCode))
 
 // 面包屑（Nuxt UI UBreadcrumb）
 const breadcrumbItems = computed(() => [
@@ -138,7 +149,7 @@ usePageSeo({
 
       <!-- 富文本详情 -->
       <article class="glass p-8 mt-12 max-w-none">
-        <div class="w-e-text-container">
+        <div class="w-e-text-container" ref="containerRef">
           <div data-slate-editor v-html="product?.body"></div>
         </div>
       </article>

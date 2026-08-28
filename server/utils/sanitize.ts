@@ -21,5 +21,14 @@ export function cleanRichText(html: string): string {
     if (/expression\s*\(|url\s*\(|javascript:|@import/i.test(v)) return ''
     return m
   })
+  // 上传的视频在展示页需要「加载即自动播放」：浏览器规定 autoplay 必须 muted，
+  // 否则会被拦截，因此这里统一注入 autoplay + muted + playsinline（iOS Safari 要求）。
+  out = out.replace(/<video\b([^>]*?)(?:\s*\/\s*)?>/gi, (m, attrs = '') => {
+    let a = String(attrs)
+    if (!/\sautoplay\b/i.test(a)) a += ' autoplay'
+    if (!/\smuted\b/i.test(a)) a += ' muted'
+    if (!/\splaysinline\b/i.test(a)) a += ' playsinline'
+    return `<video${a}>`
+  })
   return out
 }

@@ -21,6 +21,8 @@ const uploadServer = computed(() => {
   const base = `/api/admin/upload?type=${props.uploadType || 'news'}`
   return props.categoryId ? `${base}&categoryId=${props.categoryId}` : base
 })
+// 视频上传复用同一接口，追加 media=video 让后端放宽大小限制（图片 5MB / 视频 100MB）
+const videoServer = computed(() => `${uploadServer.value}&media=video`)
 
 const editorRef = shallowRef()
 // 初始值直接取自 modelValue（编辑时父级已把 p.content 赋给 form.content 后再挂载本组件）
@@ -65,6 +67,26 @@ const editorConfig = {
       onError(err: any) {
         console.error('[RichEditor] 图片上传失败：', err)
       }
+    },
+    // 视频上传配置（WangEditor 默认 uploadVideo 字段名 wangeditor-uploaded-video，
+    // 这里改用 fieldName:'file' 复用后端解析；后端 media=video 放行视频 MIME 并放宽大小）
+    uploadVideo: {
+      server: videoServer.value,
+      fieldName: 'file',
+      maxFileSize: 100 * 1024 * 1024, // 100MB，与后端 media=video 一致
+      allowedFileTypes: ['video/mp4', 'video/webm', 'video/ogg'],
+      // 后端返回 { url }，自定义插入逻辑（自定义插入函数名与图片同为 customInsert）
+      customInsert(res: any, insertFn: (url: string) => void) {
+        if (res && res.url) {
+          sessionUploads.value.push(res.url)
+          insertFn(res.url)
+        } else {
+          throw new Error('上传成功但返回数据缺少 url')
+        }
+      },
+      onError(err: any) {
+        console.error('[RichEditor] 视频上传失败：', err)
+      }
     }
   }
 }
@@ -74,7 +96,9 @@ function handleCreated(editor: any) {
   // 分类变化（编辑时切换分类 / 创建时先选分类后上传）时，动态刷新上传地址
   watch(uploadServer, (url) => {
     const ed = editorRef.value
-    if (ed) ed.getMenuConfig('uploadImage').server = url
+    if (!ed) return
+    ed.getMenuConfig('uploadImage').server = url
+    ed.getMenuConfig('uploadVideo').server = `${url}&media=video`
   })
   // 关键修复：编辑器创建后延迟一帧再注入内容，确保覆盖组件自身初始化，
   // 解决「编辑回显空白」问题（wangEditor 在 onCreated 同步 setHtml 有时不生效）。
